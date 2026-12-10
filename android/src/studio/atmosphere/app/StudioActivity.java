@@ -10,7 +10,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Map;
+import java.util.Collections;
 
 public final class StudioActivity extends Activity {
     private static final String LOCAL_HOST = "studio.atmosphere.local";
@@ -52,7 +52,7 @@ public final class StudioActivity extends Activity {
                 if (mime == null) return unavailable();
                 try {
                     return new WebResourceResponse(mime, "UTF-8", 200, "OK",
-                        Map.of("Cache-Control", "no-store"), getAssets().open(name));
+                        Collections.singletonMap("Cache-Control", "no-store"), getAssets().open(name));
                 } catch (IOException error) {
                     return unavailable();
                 }
@@ -63,6 +63,6 @@ public final class StudioActivity extends Activity {
 
     private static WebResourceResponse unavailable() {
         return new WebResourceResponse("text/plain", "UTF-8", 404, "Unavailable",
-            Map.of(), new ByteArrayInputStream(new byte[0]));
+            Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
     }
 }
