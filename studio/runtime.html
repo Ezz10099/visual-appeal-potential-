@@ -49,7 +49,7 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
 .combat-controls button{border:1px solid #94b6ae55;background:#22312e;border-radius:10px;padding:10px 13px;min-height:46px;color:#e3f4ed;font-size:.85rem}
 .combat-controls #strike{flex:1;border-color:transparent;background:#aff3d3;color:#0d2d24;font-weight:750}
 .combat-controls [aria-pressed=true]{border-color:#aff3d3;color:#aff3d3}
-#approach-again{margin-top:10px;min-height:40px}.combat-controls #strike:disabled{opacity:.58;cursor:default}.stage canvas{touch-action:manipulation}.timeline{display:flex;gap:6px;list-style:none;margin:14px 0 0;padding:0;color:#acb8b1;font-size:.68rem}
+.study-options{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.study-options .motion{min-height:40px}.study-options button[aria-pressed=true]{border-color:#aff3d3;color:#aff3d3}.combat-controls #strike:disabled{opacity:.58;cursor:default}.stage canvas{touch-action:manipulation}.timeline{display:flex;gap:6px;list-style:none;margin:14px 0 0;padding:0;color:#acb8b1;font-size:.68rem}
 .timeline li{flex:1;border-top:2px solid #2e3532;padding-top:7px}
 .timeline [aria-current=true]{border-color:#aff3d3;color:#aff3d3}
 @media(max-width:620px){#pixel-study .intro p{max-width:none}#pixel-study h1{font-size:clamp(2.35rem,9.4vw,4.4rem)}}
@@ -72,7 +72,8 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
     <button id="speed" aria-pressed="false">½ speed</button>
     <button id="effects" aria-pressed="true">Effects on</button>
   </div>
-  <button id="approach-again" class="motion">Replay entrance</button>
+  <div class="study-options"><button id="approach-again" class="motion">Replay entrance</button>
+  <button id="sprite-pass" class="motion" aria-pressed="false" aria-label="Hand-drawn sprites">Art: Original</button></div>
   <ol class="timeline" aria-label="Strike phases">
     <li data-phase="windup">Wind-up</li><li data-phase="strike">Strike</li>
     <li data-phase="impact">Impact</li><li data-phase="recover">Recovery</li>
@@ -93,6 +94,7 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
 </section>
 </main>
 <script>
+__COPPERWOOD_SPRITES__
 __PIXEL_STUDY__
 </script>
 <script>

@@ -303,6 +303,10 @@ window.moonrootReady = new Promise((resolve, reject) => {
     }
   }
 
+  const newArt = createCopperwoodSprites({ctx,rect,poly,disk,limb,ground,foot,sample,sword,
+    poses,reactions,dancerRear,dancerFront,guardianRear,guardianFront,contact,impactAt});
+  const artSwitch = document.querySelector('#sprite-pass');
+  let handDrawn = false;
   const play = document.querySelector('#strike');
   const speed = document.querySelector('#speed');
   const effectsToggle = document.querySelector('#effects');
@@ -343,11 +347,15 @@ window.moonrootReady = new Promise((resolve, reject) => {
     };
     ctx.save();
     ctx.translate(Math.round((1 - travel) * 107),0);
-    guardian(t ?? 0, effectsOn && hit, gait ? Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * -3 * gait.power : idle, gait,now);
+    const guardianBob = gait ? -Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * 3 * gait.power : idle;
+    if (handDrawn) newArt.guardian(t ?? 0,guardianBob,gait,now);
+    else guardian(t ?? 0,effectsOn && hit,guardianBob,gait,now);
     ctx.restore();
     ctx.save();
     ctx.translate(Math.round((travel - 1) * 100),0);
-    dancer(t ?? 0, gait ? Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * -4 * gait.power : -idle,gait,now);
+    const fighterBob = gait ? -Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * 4 * gait.power : -idle;
+    if (handDrawn) newArt.fighter(t ?? 0,fighterBob,gait,now);
+    else dancer(t ?? 0,fighterBob,gait,now);
     ctx.restore();
     if (effectsOn && t !== null) effects(t);
     const scale = 1.14;
@@ -432,6 +440,12 @@ window.moonrootReady = new Promise((resolve, reject) => {
     attack();
   });
   document.querySelector('#approach-again').addEventListener('click', restart);
+  artSwitch.addEventListener('click', () => {
+    handDrawn = !handDrawn;
+    artSwitch.setAttribute('aria-pressed',String(handDrawn));
+    artSwitch.textContent = handDrawn ? 'Art: Hand-drawn' : 'Art: Original';
+    schedule();
+  });
   speed.addEventListener('click', () => {
     rate = rate === 1 ? .5 : 1;
     speed.setAttribute('aria-pressed', String(rate === .5));
