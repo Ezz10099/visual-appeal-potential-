@@ -38,21 +38,21 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
 .studio-tabs{display:flex;gap:6px;margin:20px 0 0;padding:4px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#1b1b1b}
 .studio-tabs button{border:0;background:transparent;border-radius:8px;padding:9px 13px;color:#aaa9a4;font-size:.8rem;min-height:40px}
 .studio-tabs button[aria-pressed=true]{background:#303438;color:#f6f8f6}
-#pixel-study{max-width:660px;margin:auto;--accent:#aff3d3}
-#pixel-study .intro{padding-top:26px}
-#pixel-study .intro p{max-width:172px}
+#pixel-study{max-width:440px;margin:auto;--accent:#aff3d3}
+#pixel-study .intro{display:block;padding:18px 0 12px}
+#pixel-study .intro p{max-width:none;margin-top:7px}
 .stage{position:relative;margin:0;border-radius:17px;overflow:hidden;border:1px solid #a1dbcc38;background:#111f31;box-shadow:0 12px 38px #0005}
-.stage canvas{display:block;width:100%;aspect-ratio:240/158;image-rendering:pixelated}
+.stage canvas{display:block;width:100%;aspect-ratio:200/265;image-rendering:pixelated}
 .stage figcaption{position:absolute;left:13px;right:13px;top:12px;display:flex;justify-content:space-between;align-items:center;color:#d9e8e1;font-size:.67rem;font-weight:650;letter-spacing:.045em}
 .stage figcaption span{background:#0e1627d9;border:1px solid #8fa9af55;padding:5px 8px;border-radius:6px}
 .combat-controls{margin-top:14px;display:flex;gap:8px}
 .combat-controls button{border:1px solid #94b6ae55;background:#22312e;border-radius:10px;padding:10px 13px;min-height:46px;color:#e3f4ed;font-size:.85rem}
 .combat-controls #strike{flex:1;border-color:transparent;background:#aff3d3;color:#0d2d24;font-weight:750}
 .combat-controls [aria-pressed=true]{border-color:#aff3d3;color:#aff3d3}
-.timeline{display:flex;gap:6px;list-style:none;margin:14px 0 0;padding:0;color:#acb8b1;font-size:.68rem}
+#approach-again{margin-top:10px;min-height:40px}.combat-controls #strike:disabled{opacity:.58;cursor:default}.stage canvas{touch-action:manipulation}.timeline{display:flex;gap:6px;list-style:none;margin:14px 0 0;padding:0;color:#acb8b1;font-size:.68rem}
 .timeline li{flex:1;border-top:2px solid #2e3532;padding-top:7px}
 .timeline [aria-current=true]{border-color:#aff3d3;color:#aff3d3}
-@media(max-width:620px){#pixel-study .intro p{max-width:none}#pixel-study h1{font-size:clamp(2.8rem,12vw,4.4rem)}}
+@media(max-width:620px){#pixel-study .intro p{max-width:none}#pixel-study h1{font-size:clamp(2.35rem,9.4vw,4.4rem)}}
 </style>
 <main>
 <header><span class="brand"><span class="mark" aria-hidden="true">✦</span> Atmosphere Studio</span><button class="updates" id="updates">Updates</button></header>
@@ -61,16 +61,18 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
 <button id="light-tab" aria-pressed="false" aria-controls="light-study">Light study</button>
 </nav>
 <section id="pixel-study">
-  <div class="intro"><h1>Moonroot <em>Crossing.</em></h1><p>A blade dancer meets a lantern guardian.</p></div>
+  <div class="intro"><h1>Copperwood <em>Pass.</em></h1></div>
+  <img id="copperwood-art" hidden alt="" src="__FOREST__">
   <figure class="stage">
-    <canvas id="arena" width="240" height="158" aria-label="Pixel-art duel between a blade dancer and a forest guardian"></canvas>
-    <figcaption><span>Moonroot grove</span><span id="combat-status">Ready</span></figcaption>
+    <canvas id="arena" width="200" height="265" role="button" tabindex="0" aria-label="Copperwood encounter. Tap to attack once the fighters stop."></canvas>
+    <figcaption><span>Copperwood</span><span id="combat-status">Approaching</span></figcaption>
   </figure>
   <div class="combat-controls" aria-label="Animation controls">
-    <button id="strike">Play strike</button>
+    <button id="strike" disabled>Approaching…</button>
     <button id="speed" aria-pressed="false">½ speed</button>
     <button id="effects" aria-pressed="true">Effects on</button>
   </div>
+  <button id="approach-again" class="motion">Replay entrance</button>
   <ol class="timeline" aria-label="Strike phases">
     <li data-phase="windup">Wind-up</li><li data-phase="strike">Strike</li>
     <li data-phase="impact">Impact</li><li data-phase="recover">Recovery</li>

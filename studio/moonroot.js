@@ -1,10 +1,13 @@
-window.moonrootReady = new Promise(resolve => {
+window.moonrootReady = new Promise((resolve, reject) => {
   const canvas = document.querySelector('#arena');
-  const ctx = canvas.getContext('2d', { alpha: false });
-  const backdrop = document.createElement('canvas');
-  backdrop.width = canvas.width;
-  backdrop.height = canvas.height;
-  const bg = backdrop.getContext('2d', { alpha: false });
+  const view = canvas.getContext('2d', { alpha: false });
+  const sprites = document.createElement('canvas');
+  sprites.width = 240;
+  sprites.height = 158;
+  const ctx = sprites.getContext('2d');
+  const backdrop = document.querySelector('#copperwood-art');
+  const sceneFootY = 208;
+  view.imageSmoothingEnabled = false;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const ground = 127;
 
@@ -49,59 +52,6 @@ window.moonrootReady = new Promise(resolve => {
     return seed / 4294967296;
   };
 
-  function tree(x, y, height, color) {
-    rect(bg, x - 1, y - height + 8, 3, height - 4, color);
-    for (let i = 0; i < 4; i++) {
-      const tip = y - height + i * height / 7;
-      const width = 3 + height / 8 + i * height / 19;
-      poly(bg, [[x, tip], [x - width, tip + height * .39], [x - width / 3, tip + height * .37],
-        [x, tip + height * .43], [x + width, tip + height * .40]], color);
-    }
-  }
-
-  function landscape() {
-    ['#151b35', '#18213c', '#1f2b48', '#263853', '#2b455b', '#355368'].forEach((c, i) => rect(bg, 0, i * 16, 240, 16, c));
-    for (let i = 0; i < 51; i++) {
-      rect(bg, random() * 240, 8 + random() * 62, 1, 1, i % 6 ? '#63758b' : '#a3a6a1');
-    }
-    disk(bg, 158, 42, 28, '#273b55');
-    disk(bg, 158, 42, 23, '#425774');
-    disk(bg, 158, 42, 19, '#9cb0b5');
-    disk(bg, 160, 41, 17, '#c6cfbd');
-    rect(bg, 143, 48, 28, 2, '#aebeb8');
-    rect(bg, 151, 53, 21, 1, '#9eb1b2');
-    poly(bg, [[0,83],[25,60],[45,71],[66,53],[79,69],[89,64],[113,87],[140,67],
-      [161,76],[190,56],[211,74],[229,65],[240,77],[240,112],[0,112]], '#30455c');
-    poly(bg, [[0,90],[24,77],[38,83],[52,70],[82,89],[105,76],[126,93],
-      [153,82],[176,95],[200,72],[224,86],[240,76],[240,113],[0,113]], '#283c52');
-    for (let x = 0; x < 250; x += 9) tree(x, 110 + random() * 8, 21 + random() * 35, '#22384c');
-    poly(bg, [[0,113],[31,106],[80,109],[115,104],[159,112],[200,102],[240,106],[240,132],[0,132]], '#38565b');
-    for (let i = 0; i < 43; i++) {
-      const x = random() * 240;
-      const y = 109 + random() * 16;
-      rect(bg, x, y, 2 + Math.floor(random() * 10), 1, i % 4 ? '#426568' : '#627f75');
-    }
-    for (const [x, y, h] of [[-4,122,81], [14,115,58], [32,109,37], [229,121,77], [248,125,87], [212,111,47]]) {
-      tree(x, y, h, '#172e3d');
-    }
-    poly(bg, [[0,122],[39,120],[69,125],[114,123],[153,121],[195,123],[240,119],[240,158],[0,158]], '#202b36');
-    poly(bg, [[0,129],[36,125],[71,128],[106,125],[154,124],[190,126],[240,123],
-      [240,139],[174,139],[134,143],[71,142],[19,146],[0,141]], '#384240');
-    poly(bg, [[0,134],[45,130],[98,129],[151,127],[188,130],[240,127],[240,134],[195,137],
-      [137,138],[66,139],[21,142],[0,140]], '#535344');
-    for (let i = 0; i < 230; i++) {
-      const x = random() * 240;
-      const y = 128 + random() * 29;
-      rect(bg, x, y, 1 + Math.floor(random() * 5), 1, ['#66634d','#424238','#2b3639','#26303a','#444942'][i % 5]);
-    }
-    for (let x = 3; x < 238; x += 5 + Math.floor(random() * 12)) {
-      const y = 145 + random() * 12;
-      poly(bg, [[x-5,y],[x-5,y-4],[x-1,y-1],[x,y-9],[x+2,y-3],[x+5,y-6],[x+5,y+1]], '#1a2932');
-      if (x % 3 === 0) rect(bg,x,y-9,1,2,'#798477');
-    }
-  }
-  landscape();
-
   function limb(c, a, b, width, color) {
     const length = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1;
     const x = (a[1]-b[1]) * width / (2 * length);
@@ -112,34 +62,34 @@ window.moonrootReady = new Promise(resolve => {
   const impactAt = 470;
   const releaseAt = 535;
   const finishAt = 1720;
-  const contact = [154, 96];
+  const contact = [147, 96];
   const clamp = value => Math.max(0, Math.min(1, value));
   const ease = value => value * value * (3 - 2 * value);
   const mix = (a, b, weight) => a + (b - a) * weight;
   // Hip x, shoulder lean, compression, wrist x/y, blade angle, scarf lag and head turn.
   const poses = [
-    [0, 56, 0, 0, 63, 99, -36, 0, 0],
-    [135, 53, -3, 3, 61, 98, -76, 3, -2],
-    [250, 53, -6, 5, 51, 89, -124, 8, -3],
-    [345, 66, -3, 5, 64, 77, -156, 7, -2],
+    [0, 69, 0, 0, 77, 99, 36, 0, 0],
+    [135, 63, -3, 3, 66, 98, -55, 3, -2],
+    [250, 61, -6, 5, 59, 89, -124, 8, -3],
+    [345, 71, -3, 5, 70, 77, -156, 7, -2],
     [389, 82, 4, 2, 93, 78, -89, 13, 1],
     [425, 101, 9, 3, 117, 85, -42, 20, 2],
-    [impactAt, 111, 9, 7, 128, 96, 0, 25, 3],
-    [releaseAt, 111, 9, 7, 128, 96, 0, 25, 3],
-    [625, 116, 8, 10, 134, 111, 46, 15, 4],
-    [730, 111, 4, 5, 128, 109, 37, 3, 2],
+    [impactAt, 111, 9, 7, 121, 96, 0, 18, 3],
+    [releaseAt, 111, 9, 7, 121, 96, 0, 18, 3],
+    [625, 109, 8, 10, 125, 111, 46, 13, 4],
+    [730, 105, 4, 5, 121, 109, 37, 3, 2],
     [910, 100, -2, 2, 113, 102, 26, -5, 0],
     [1090, 85, -1, 2, 97, 101, 4, -5, 0],
     [1270, 71, -1, 1, 84, 99, -21, -4, 0],
-    [1460, 58, 0, 2, 70, 101, -30, -4, 0],
-    [finishAt, 56, 0, 0, 63, 99, -36, 0, 0]
+    [1460, 68, 0, 2, 78, 101, 24, -4, 0],
+    [finishAt, 69, 0, 0, 77, 99, 36, 0, 0]
   ];
 
-  const dancerRear = [[369,457,48,96,9],[747,891,96,79,5],[1006,1145,79,62,5],[1265,1435,62,48,5]];
-  const dancerFront = [[241,350,64,91,7],[386,464,91,126,8],[875,1014,126,103,5],
-    [1130,1274,103,82,5],[1415,1580,82,64,5]];
-  const guardianRear = [[553,667,187,203,6],[1080,1320,203,187,5]];
-  const guardianFront = [[690,814,159,167,5],[1240,1510,167,159,5]];
+  const dancerRear = [[369,457,60,91,9],[747,891,91,80,5],[1006,1145,80,67,5],[1265,1435,67,60,5]];
+  const dancerFront = [[241,350,79,91,7],[386,464,91,119,8],[875,1014,119,103,5],
+    [1130,1274,103,90,5],[1415,1580,90,79,5]];
+  const guardianRear = [[553,667,180,197,6],[1080,1320,197,180,5]];
+  const guardianFront = [[690,814,152,160,5],[1240,1510,160,152,5]];
 
   function sample(keys, t) {
     for (let i = 1; i < keys.length; i++) {
@@ -186,21 +136,35 @@ window.moonrootReady = new Promise(resolve => {
     return { hand: [x,y], dx, dy, tip: [x+26*dx,y+26*dy] };
   }
 
-  function dancer(t, idle = 0) {
-    const pose = sample(poses,t);
+  function runFeet(progress, facing, stride, power) {
+    const angle = progress * Math.PI * 2;
+    return [
+      [-facing * Math.sin(angle) * stride * power, -Math.max(0, Math.cos(angle)) * 9 * power],
+      [facing * Math.sin(angle) * stride * power, -Math.max(0, -Math.cos(angle)) * 9 * power]
+    ];
+  }
+
+  function dancer(t, idle = 0, running = null, now = 0) {
+    const pose = running
+      ? [0,69,9*running.power,0,77+4*running.power,96,128,10*running.power,2]
+      : sample(poses,t);
+
     const [, x, lean, crouch, , , , lag, turn] = pose;
     const y = ground - 31 + crouch + idle;
     const sx = x + lean;
     const hip = [x, y + 11];
     const arm = [sx + 3, y + 2];
     const { hand, tip, dx, dy } = sword(pose);
-    const back = foot(dancerRear,t);
-    const front = foot(dancerFront,t);
+    const [rearOffset, frontOffset] = running ? runFeet(running.cycle,1,10,running.power) : [[0,0],[0,0]];
+    const back = running ? [64+rearOffset[0],ground+rearOffset[1]] : foot(dancerRear,t);
+    const front = running ? [76+frontOffset[0],ground+frontOffset[1]] : foot(dancerFront,t);
+
     disk(ctx, (back[0]+front[0])/2, ground, 18, '#313636', 3);
     leg([hip[0]-3,hip[1]],back,1,false);
     leg([hip[0]+3,hip[1]],front,1,true);
 
-    const scarfTail = [sx-18-lag, y+3+lag*.28];
+    const drift = reduceMotion.matches ? 0 : Math.sin(now / 220) * 2;
+    const scarfTail = [sx-18-lag, y+3+lag*.28+drift];
     poly(ctx, [[sx-5,y-5],[sx-13-lag*.55,y-4-lag*.13],scarfTail,
       [scarfTail[0]+6,scarfTail[1]+3],[sx-10-lag*.42,y+4],[sx-3,y+5]], '#762f52');
     poly(ctx, [[sx-5,y-5],[sx-13-lag*.55,y-4-lag*.13],scarfTail,
@@ -225,6 +189,9 @@ window.moonrootReady = new Promise(resolve => {
       [sx+6,y-12],[sx+1,y-14],[sx-2,y-8],[sx-6,y-8]], '#d0bb98');
     poly(ctx, [[sx+1,y-14],[sx+7,y-15],[sx+10,y-11],[sx+7,y-7],[sx+1,y-7]], '#b36e65');
     rect(ctx, sx+6, y-13, 3, 1, '#171c28');
+    rect(ctx, sx-5, y-17, 3, 2, '#e7d3a1');
+    rect(ctx, sx-6, y+3, 2, 4, '#a6d2c1');
+    rect(ctx, sx+2, y+5, 4, 2, '#90b7a8');
     rect(ctx, sx+8, y-13, 1, 1, '#fcf3bb');
     rect(ctx, sx-6, y-6, 13, 2, '#ee8f87');
 
@@ -246,11 +213,12 @@ window.moonrootReady = new Promise(resolve => {
     [674,16,7,.42],[795,13,4,.28],[950,7,7,.15],[1090,4,4,.09],[1370,1,2,.02],[finishAt,0,0,0]
   ];
 
-  function guardian(t, flash, idle = 0) {
+  function guardian(t, flash, idle = 0, running = null, now = 0) {
     const [, recoil, drop, tilt] = sample(reactions,t);
-    const front = foot(guardianFront,t);
-    const back = foot(guardianRear,t);
-    const x = 172 + recoil;
+    const [frontOffset, rearOffset] = running ? runFeet(running.cycle,-1,9,running.power) : [[0,0],[0,0]];
+    const front = running ? [153+frontOffset[0],ground+frontOffset[1]] : foot(guardianFront,t);
+    const back = running ? [179+rearOffset[0],ground+rearOffset[1]] : foot(guardianRear,t);
+    const x = 165 + recoil - (running ? 4 * running.power : 0);
     const y = ground - 30 + idle + drop;
     const point = (a,b) => [x+a-b*tilt,y+b+a*tilt*.55];
     const p = (shape, color) => poly(ctx, shape.map(([a,b]) => point(a,b)), color);
@@ -281,7 +249,9 @@ window.moonrootReady = new Promise(resolve => {
     const lamp = point(-3,5);
     disk(ctx, ...lamp, 7, '#4b4942');
     disk(ctx, ...lamp, 4, '#b8815e');
-    disk(ctx, lamp[0]-1,lamp[1]-1,2,'#ffe8a4');
+    disk(ctx, lamp[0]-1,lamp[1]-1,2,Math.sin(now / 180) > .4 ? '#fff4bd' : '#ffe8a4');
+    p([[-14,4],[-10,3],[-11,6],[-14,7]],'#91a08b');
+    p([[4,8],[9,6],[7,11],[3,13]],'#778a79');
     if (flash) {
       p([[-12,-13],[-9,-20],[-3,-17],[3,-14],[-3,-9]], '#fff5d9');
       p([[-18,1],[-8,-10],[4,-10],[-1,-3],[-10,6]], '#c5ddc6');
@@ -342,6 +312,8 @@ window.moonrootReady = new Promise(resolve => {
   const light = document.querySelector('#light-study');
   const pixelTab = document.querySelector('#pixel-tab');
   const lightTab = document.querySelector('#light-tab');
+  const entranceDuration = 1800;
+  let entrance = 0;
   let elapsed = null;
   let last = null;
   let frame = 0;
@@ -356,46 +328,75 @@ window.moonrootReady = new Promise(resolve => {
     timeline.forEach(item => item.setAttribute('aria-current', String(item.dataset.phase === next)));
   }
 
-  function draw(now, t) {
-    const idle = reduceMotion.matches ? 0 : Math.round(Math.sin(now / 280));
+  function draw(now) {
+    const t = elapsed;
+    const idle = reduceMotion.matches ? 0 : Math.sin(now / 305);
     const hit = t !== null && t >= impactAt && t < releaseAt;
     const shake = effectsOn && !reduceMotion.matches && hit;
-    ctx.drawImage(backdrop, 0, 0);
+    view.drawImage(backdrop, 0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, sprites.width, sprites.height);
+    const progress = entrance === null ? 1 : clamp(entrance / entranceDuration);
+    const travel = Math.sin(progress * Math.PI / 2);
+    const gait = progress === 1 ? null : {
+      cycle: travel * 5,
+      power: Math.min(1, progress * 7, (1 - progress) * 5)
+    };
     ctx.save();
-    if (shake) ctx.translate(t < 479 ? 2 : -1, t < 480 ? 0 : 1);
-    if (!reduceMotion.matches) {
-      for (let i = 0; i < 13; i++) {
-        rect(ctx, 31 + (i * 43 % 192) + Math.round(Math.sin(now / 1300 + i) * 4),
-          70 + (i * 17 % 55) + Math.round(Math.cos(now / 1000 + i) * 3), 1, 1, i % 3 ? '#809d8c' : '#cadca6');
-      }
-    }
-    guardian(t ?? 0, effectsOn && hit, t === null ? idle : 0);
-    dancer(t ?? 0, t === null ? -idle : 0);
-    if (effectsOn && t !== null) effects(t);
+    ctx.translate(Math.round((1 - travel) * 107),0);
+    guardian(t ?? 0, effectsOn && hit, gait ? Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * -3 * gait.power : idle, gait,now);
     ctx.restore();
+    ctx.save();
+    ctx.translate(Math.round((travel - 1) * 100),0);
+    dancer(t ?? 0, gait ? Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * -4 * gait.power : -idle,gait,now);
+    ctx.restore();
+    if (effectsOn && t !== null) effects(t);
+    const scale = 1.14;
+    view.drawImage(sprites, -32 + (shake ? 2 : 0), Math.round(sceneFootY-ground*scale),
+      Math.round(sprites.width*scale), Math.round(sprites.height*scale));
   }
 
   function tick(now) {
     frame = 0;
     if (pixel.hidden || document.hidden) { last = null; return; }
-    if (elapsed !== null && last !== null) elapsed += Math.min(45, now - last) * rate;
+    const delta = last === null ? 0 : Math.min(45, now - last);
     last = now;
-    if (elapsed !== null && elapsed >= finishAt) {
-      elapsed = null;
-      play.textContent = 'Replay strike';
-      showPhase('complete', 'Ready');
-    } else if (elapsed !== null) {
-      if (elapsed < 345) showPhase('windup', 'Wind-up');
+    if (entrance !== null) {
+      entrance += delta * rate;
+      if (entrance >= entranceDuration) {
+        entrance = null;
+        play.disabled = false;
+        play.textContent = 'Tap to attack';
+        showPhase('ready', 'Facing off');
+      }
+    }
+    if (elapsed !== null) {
+      elapsed += delta * rate;
+      if (elapsed >= finishAt) {
+        elapsed = null;
+        play.disabled = false;
+        play.textContent = 'Tap to attack';
+        showPhase('ready', 'Facing off');
+      } else if (elapsed < 345) showPhase('windup', 'Wind-up');
       else if (elapsed < impactAt) showPhase('strike', 'Strike');
       else if (elapsed < releaseAt) showPhase('impact', 'Impact');
       else showPhase('recover', 'Recovery');
     }
-    draw(now, elapsed);
-    if (!reduceMotion.matches || elapsed !== null) schedule();
+    draw(now);
+    if (!reduceMotion.matches || elapsed !== null || entrance !== null) schedule();
   }
 
   function schedule() {
     if (!frame && !pixel.hidden && !document.hidden) frame = requestAnimationFrame(tick);
+  }
+
+  function restart() {
+    entrance = 0;
+    last = null;
+    elapsed = null;
+    play.disabled = true;
+    play.textContent = 'Approaching…';
+    showPhase('entrance', 'Approaching');
+    schedule();
   }
 
   function selectPixel(selected) {
@@ -403,26 +404,34 @@ window.moonrootReady = new Promise(resolve => {
     light.hidden = selected;
     pixelTab.setAttribute('aria-pressed', String(selected));
     lightTab.setAttribute('aria-pressed', String(!selected));
-    if (!selected) {
+    if (selected) restart();
+    else {
       cancelAnimationFrame(frame);
       frame = 0;
       last = null;
-      elapsed = null;
-      play.textContent = 'Play strike';
-      showPhase('ready', 'Ready');
     }
+  }
+
+  function attack() {
+    if (entrance !== null || elapsed !== null) return;
+    elapsed = 0;
+    last = null;
+    play.disabled = true;
+    play.textContent = 'Attacking…';
+    showPhase('windup', 'Wind-up');
     schedule();
   }
 
-  pixelTab.addEventListener('click', () => selectPixel(true));
-  lightTab.addEventListener('click', () => selectPixel(false));
-  play.addEventListener('click', () => {
-    elapsed = 0;
-    last = null;
-    play.textContent = 'Restart strike';
-    showPhase('windup', 'Wind-up');
-    schedule();
+  pixelTab.addEventListener('click', () => { if (pixel.hidden) selectPixel(true); });
+  lightTab.addEventListener('click', () => { if (light.hidden) selectPixel(false); });
+  play.addEventListener('click', attack);
+  canvas.addEventListener('click', attack);
+  canvas.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    attack();
   });
+  document.querySelector('#approach-again').addEventListener('click', restart);
   speed.addEventListener('click', () => {
     rate = rate === 1 ? .5 : 1;
     speed.setAttribute('aria-pressed', String(rate === .5));
@@ -435,8 +444,9 @@ window.moonrootReady = new Promise(resolve => {
   });
   document.addEventListener('visibilitychange', () => { last = null; schedule(); });
   if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', schedule);
-  showPhase('ready', 'Ready');
-  draw(0, null);
-  schedule();
-  resolve();
+  backdrop.decode().then(() => {
+    draw(0);
+    restart();
+    resolve();
+  }, reject);
 });
