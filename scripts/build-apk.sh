@@ -9,7 +9,7 @@ mkdir -p "$build"/{resources/drawable,classes,dex} dist
 cp web/icon.png "$build/resources/drawable/studio.png"
 "$tools/aapt2" compile --dir "$build/resources" -o "$build/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest android/AndroidManifest.xml -A web -o "$build/unaligned.apk" "$build/resources.zip"
-javac --release 17 -classpath "$platform" -d "$build/classes" android/src/studio/atmosphere/app/StudioActivity.java
+javac -source 8 -target 8 -bootclasspath "$platform" -d "$build/classes" android/src/studio/atmosphere/app/StudioActivity.java
 jar cf "$build/classes.jar" -C "$build/classes" .
 "$tools/d8" --min-api 26 --lib "$platform" --output "$build/dex" "$build/classes.jar"
 (cd "$build/dex" && zip -q "$build/unaligned.apk" classes.dex)

@@ -2,6 +2,7 @@ package studio.atmosphere.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.net.Uri;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -35,21 +36,22 @@ public final class StudioActivity extends Activity {
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView web, WebResourceRequest request) {
-                var url = request.getUrl();
+                Uri url = request.getUrl();
                 String host = url.getHost();
                 String path = url.getPath();
                 if (!"https".equals(url.getScheme())) return unavailable();
                 if (FEED_HOST.equals(host) && path != null && path.startsWith(FEED_PATH)) return null;
                 if (!LOCAL_HOST.equals(host) || path == null) return unavailable();
                 String name = path.substring(1);
-                String mime = switch (name) {
-                    case "index.html", "runtime.html" -> "text/html";
-                    case "shell.js" -> "text/javascript";
-                    case "app.webmanifest" -> "application/manifest+json";
-                    case "icon.png" -> "image/png";
-                    default -> null;
-                };
-                if (mime == null) return unavailable();
+                String mime;
+                switch (name) {
+                    case "index.html":
+                    case "runtime.html": mime = "text/html"; break;
+                    case "shell.js": mime = "text/javascript"; break;
+                    case "app.webmanifest": mime = "application/manifest+json"; break;
+                    case "icon.png": mime = "image/png"; break;
+                    default: return unavailable();
+                }
                 try {
                     return new WebResourceResponse(mime, "UTF-8", 200, "OK",
                         Collections.singletonMap("Cache-Control", "no-store"), getAssets().open(name));
