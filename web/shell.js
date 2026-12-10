@@ -194,3 +194,5 @@ boot().catch(() => {
 if ('serviceWorker' in navigator && location.hostname !== 'studio.atmosphere.local') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+if (location.hostname === 'studio.atmosphere.local') document.querySelector('#android-updates').hidden = false;

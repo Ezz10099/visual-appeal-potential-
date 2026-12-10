@@ -7,7 +7,7 @@
 <title>Atmosphere Studio</title>
 <link rel="manifest" href="app.webmanifest">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#121211;color:#f6f2e9;font:16px system-ui;color-scheme:dark}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}dialog{width:min(430px,calc(100% - 32px));padding:24px;border:1px solid #55504a;border-radius:18px;background:#24211e;color:inherit}dialog::backdrop{background:#0009}h1{font:2rem Georgia;margin:0 0 12px}p{line-height:1.5;color:#d0c7bd}button{background:#382d27;border:1px solid #655043;color:inherit;padding:9px 13px;border-radius:8px;font:inherit;cursor:pointer;margin:3px}button:disabled{opacity:.5}#recovery{position:fixed;bottom:14px;right:14px}
+*{box-sizing:border-box}body{margin:0;background:#121211;color:#f6f2e9;font:16px system-ui;color-scheme:dark}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}dialog{width:min(430px,calc(100% - 32px));padding:24px;border:1px solid #55504a;border-radius:18px;background:#24211e;color:inherit}dialog::backdrop{background:#0009}h1{font:2rem Georgia;margin:0 0 12px}p{line-height:1.5;color:#d0c7bd}button{background:#382d27;border:1px solid #655043;color:inherit;padding:9px 13px;border-radius:8px;font:inherit;cursor:pointer;margin:3px}.android-link:not([hidden]){display:inline-block;color:#ffb184;padding:8px 0}button:disabled{opacity:.5}#recovery{position:fixed;bottom:14px;right:14px}
 </style>
 <iframe id="studio" title="Atmosphere Studio" sandbox="allow-scripts"></iframe>
 <button id="recovery" hidden>Open recovery</button>
@@ -19,6 +19,7 @@
 <button id="install" hidden>Download and restart</button>
 <button id="previous" hidden>Previous version</button>
 <button id="restore">Restore bundled version</button>
+<a class="android-link" id="android-updates" href="/android-updates" hidden>Android app updates</a>
 <form method="dialog"><button>Close</button></form>
 </dialog>
 <script src="shell.js" type="module"></script>

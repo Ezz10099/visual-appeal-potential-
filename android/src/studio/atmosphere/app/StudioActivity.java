@@ -30,9 +30,18 @@ public final class StudioActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         view.setWebChromeClient(new WebChromeClient());
+        ApkUpdates apkUpdates = new ApkUpdates(this);
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
-                return !LOCAL_HOST.equals(request.getUrl().getHost());
+                Uri url = request.getUrl();
+                if (request.isForMainFrame() && request.hasGesture() &&
+                    ("https://" + LOCAL_HOST + "/android-updates").equals(url.toString()) &&
+                    ("https://" + LOCAL_HOST + "/index.html").equals(web.getUrl())) {
+                    apkUpdates.open();
+                    return true;
+                }
+                if (!request.isForMainFrame() && "about:srcdoc".equals(url.toString())) return false;
+                return !LOCAL_HOST.equals(url.getHost());
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView web, WebResourceRequest request) {
