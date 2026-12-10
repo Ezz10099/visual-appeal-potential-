@@ -34,9 +34,48 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
 [data-look="moon"] .swatch{background:linear-gradient(145deg,#263951,#83d5c6)}[data-look="ash"] .swatch{background:linear-gradient(145deg,#463b3b,#cebeaa)}
 @media(max-width:620px){header{height:60px}.intro{display:block;padding:26px 0 18px}.intro p{margin-top:12px;max-width:none}.scene{aspect-ratio:1;min-height:290px}.caption{bottom:16px;left:16px;right:16px}.looks button{flex-direction:column;align-items:start;gap:6px;padding:10px 8px;font-size:.73rem}.swatch{width:19px;height:19px}}
 @media(prefers-reduced-motion:reduce){.scene img{transition:none}}
+
+.studio-tabs{display:flex;gap:6px;margin:20px 0 0;padding:4px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#1b1b1b}
+.studio-tabs button{border:0;background:transparent;border-radius:8px;padding:9px 13px;color:#aaa9a4;font-size:.8rem;min-height:40px}
+.studio-tabs button[aria-pressed=true]{background:#303438;color:#f6f8f6}
+#pixel-study{max-width:660px;margin:auto;--accent:#aff3d3}
+#pixel-study .intro{padding-top:26px}
+#pixel-study .intro p{max-width:172px}
+.stage{position:relative;margin:0;border-radius:17px;overflow:hidden;border:1px solid #a1dbcc38;background:#111f31;box-shadow:0 12px 38px #0005}
+.stage canvas{display:block;width:100%;aspect-ratio:240/158;image-rendering:pixelated}
+.stage figcaption{position:absolute;left:13px;right:13px;top:12px;display:flex;justify-content:space-between;align-items:center;color:#d9e8e1;font-size:.67rem;font-weight:650;letter-spacing:.045em}
+.stage figcaption span{background:#0e1627d9;border:1px solid #8fa9af55;padding:5px 8px;border-radius:6px}
+.combat-controls{margin-top:14px;display:flex;gap:8px}
+.combat-controls button{border:1px solid #94b6ae55;background:#22312e;border-radius:10px;padding:10px 13px;min-height:46px;color:#e3f4ed;font-size:.85rem}
+.combat-controls #strike{flex:1;border-color:transparent;background:#aff3d3;color:#0d2d24;font-weight:750}
+.combat-controls [aria-pressed=true]{border-color:#aff3d3;color:#aff3d3}
+.timeline{display:flex;gap:6px;list-style:none;margin:14px 0 0;padding:0;color:#acb8b1;font-size:.68rem}
+.timeline li{flex:1;border-top:2px solid #2e3532;padding-top:7px}
+.timeline [aria-current=true]{border-color:#aff3d3;color:#aff3d3}
+@media(max-width:620px){#pixel-study .intro p{max-width:none}#pixel-study h1{font-size:clamp(2.8rem,12vw,4.4rem)}}
 </style>
 <main>
 <header><span class="brand"><span class="mark" aria-hidden="true">✦</span> Atmosphere Studio</span><button class="updates" id="updates">Updates</button></header>
+<nav class="studio-tabs" aria-label="Visual studies">
+<button id="pixel-tab" aria-pressed="true" aria-controls="pixel-study">Pixel animation</button>
+<button id="light-tab" aria-pressed="false" aria-controls="light-study">Light study</button>
+</nav>
+<section id="pixel-study">
+  <div class="intro"><h1>Moonroot <em>Crossing.</em></h1><p>A blade dancer meets a lantern guardian.</p></div>
+  <figure class="stage">
+    <canvas id="arena" width="240" height="158" aria-label="Pixel-art duel between a blade dancer and a forest guardian"></canvas>
+    <figcaption><span>Moonroot grove</span><span id="combat-status">Ready</span></figcaption>
+  </figure>
+  <div class="combat-controls" aria-label="Animation controls">
+    <button id="strike">Play strike</button>
+    <button id="speed" aria-pressed="false">½ speed</button>
+  </div>
+  <ol class="timeline" aria-label="Strike phases">
+    <li data-phase="windup">Wind-up</li><li data-phase="strike">Strike</li>
+    <li data-phase="impact">Impact</li><li data-phase="recover">Recovery</li>
+  </ol>
+</section>
+<section id="light-study" hidden>
 <section class="intro"><h1>Light <em>shift.</em></h1><p>One scene, three moods. Explore how color and motion change what you feel.</p></section>
 <section class="scene" id="scene" data-look="ember" aria-label="Observatory scene">
 <img alt="An isolated observatory on a floating rock island above sunset clouds" src="__ART__">
@@ -48,7 +87,11 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
 <button data-look="moon" aria-pressed="false"><span class="swatch"></span>Moon Tide</button>
 <button data-look="ash" aria-pressed="false"><span class="swatch"></span>Silver Ash</button>
 </div>
+</section>
 </main>
+<script>
+__PIXEL_STUDY__
+</script>
 <script>
 const scene=document.querySelector('#scene');
 const motion=document.querySelector('#motion');
@@ -72,7 +115,7 @@ motion.addEventListener('click',()=>{
 document.querySelector('#updates').addEventListener('click',()=>parent.postMessage({type:'studio-updates'},'*'));
 addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='studio-initialize')select(event.data.look)});
 async function ready(){
-  await scene.querySelector('img').decode();
+  await Promise.all([scene.querySelector('img').decode(), window.moonrootReady]);
   requestAnimationFrame(()=>requestAnimationFrame(()=>parent.postMessage({type:'studio-healthy'},'*')));
 }
 ready().catch(()=>{});

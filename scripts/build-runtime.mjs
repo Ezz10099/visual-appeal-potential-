@@ -2,4 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const art = await readFile('studio/observatory.webp');
 const template = await readFile('studio/runtime.html', 'utf8');
-await writeFile('web/runtime.html', template.replace('__ART__', 'data:image/webp;base64,' + art.toString('base64')));
+const pixelStudy = await readFile('studio/moonroot.js', 'utf8');
+const runtime = template.replace('__ART__', 'data:image/webp;base64,' + art.toString('base64'))
+  .replace('__PIXEL_STUDY__', () => pixelStudy);
+await writeFile(process.argv[2] ?? 'web/runtime.html', runtime);

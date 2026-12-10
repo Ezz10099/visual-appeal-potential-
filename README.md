@@ -17,3 +17,9 @@ A portrait-friendly visual prototype for comparing three color grades and subtle
 Install [Preview build 2](https://github.com/Ezz10099/visual-appeal-potential-/releases/download/atmosphere-studio-v2/Atmosphere-Studio-2.apk) once. It uses a separate Android package so the original preview can remain installed. Open **Updates → Android app updates → Check for APK updates** to try the build 3 update. If Android asks for installation permission, enable it for Atmosphere Studio Preview, return, and check again. Android shows its normal confirmation before replacing the preview. The signed web runtime has its own update controls.
 
 APK releases use the same certificate, increasing Android version codes, and GitHub's SHA-256 asset digest. The app checks the embedded package ID, version, and signer before sharing the verified APK with Android's installer. APKs are small enough to download in full. Build only with the retained preview keystore outside Git and publish the signed artifact through the verified release workflow. The workflow reads a version, Git blob SHA, and APK SHA-256 from `release/android-artifacts.tsv`; the referenced blob holds the already-signed public package, without placing a binary in the source tree.
+
+### Moonroot Crossing animation study
+
+Signed runtime 3 adds a one-tap pixel-art duel with a half-speed timing control. **Light study** leads back to the observatory. The original characters and arena are rendered on a 240 × 158 logical pixel grid from `studio/moonroot.js`. The timing study separates wind-up, strike, impact, and recovery, and uses the existing signed web release feed.
+
+For an OTA-only build, run `node scripts/build-runtime.mjs /tmp/atmosphere-runtime.html` and sign that output. This keeps the native APK's bundled fallback distinct from the downloadable runtime.
