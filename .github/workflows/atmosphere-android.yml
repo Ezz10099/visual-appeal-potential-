@@ -1,0 +1,28 @@
+name: Atmosphere Studio Android test APK
+on:
+  push:
+    branches: [atmosphere-studio]
+    paths: ['android/**', 'web/**', 'scripts/build-apk.sh', '.github/workflows/atmosphere-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: bash scripts/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atmosphere-Studio-APK
+          path: dist/Atmosphere-Studio.apk
+      - name: Publish test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create atmosphere-studio-v1 dist/Atmosphere-Studio.apk --target "$GITHUB_SHA" --title 'Atmosphere Studio v1' --notes 'Android prototype for comparing visual treatments. In-app Updates installs the signed runtime v2 demo.' --prerelease

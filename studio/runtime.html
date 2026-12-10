@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Atmosphere Studio</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--bg:#121211;--sub:#a8a59d;--accent:#ffb184;--line:#ffffff1a}
+body{margin:0;background:var(--bg);color:#f6f2e9;font-family:system-ui,sans-serif}
+main{width:min(100% - 38px,1110px);margin:auto;padding-bottom:48px}
+header{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.025em}
+.mark{width:27px;height:27px;border:1px solid #ffb18488;border-radius:50%;display:grid;place-items:center;color:var(--accent)}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.updates,.motion{background:#ffffff08;border:1px solid var(--line);border-radius:50px;padding:8px 14px;font-size:.77rem}
+.intro{padding:34px 0 24px;display:flex;justify-content:space-between;align-items:end;gap:16px}
+h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(3.2rem,8vw,6.3rem);line-height:.9;margin:0;letter-spacing:-.075em}
+h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:1.5;max-width:245px;margin:0;font-size:.9rem}
+.scene{position:relative;min-height:340px;aspect-ratio:2.25;overflow:hidden;border-radius:18px;border:1px solid #ffffff30;background:#312139;isolation:isolate}
+.scene img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;transform:scale(1.045);transition:filter .7s;filter:var(--grade,none)}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0b080cdb,transparent 45%);pointer-events:none}
+.scene[data-look="moon"] img{--grade:hue-rotate(165deg) saturate(.75) brightness(.83)}
+.scene[data-look="ash"] img{--grade:grayscale(.8) sepia(.22) contrast(1.16)}
+.scene.play img{animation:drift 8s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.13) translate(-1.2%,1%)}}
+.caption{position:absolute;z-index:1;bottom:24px;left:25px;right:25px;display:flex;align-items:end;justify-content:space-between;gap:10px}
+.caption h2{font:400 clamp(1.65rem,4.3vw,3.2rem)/1 Georgia,serif;letter-spacing:-.045em;margin:6px 0 0}.caption small{letter-spacing:.15em;color:#ffd4bc;font-size:.65rem;text-transform:uppercase}
+.caption button{background:#18151dcc;white-space:nowrap}
+.look-heading{margin:24px 0 11px;font-size:.77rem;text-transform:uppercase;letter-spacing:.14em;color:var(--sub)}
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.looks button{border:1px solid var(--line);background:#1d1c1a;border-radius:12px;padding:13px;display:flex;align-items:center;text-align:left;gap:10px;font-size:.88rem}
+.looks button[aria-pressed=true]{border-color:var(--accent);background:#2b211c}
+.swatch{width:24px;height:24px;border-radius:50%;background:linear-gradient(145deg,#667395,#f7a281);flex:none}
+[data-look="moon"] .swatch{background:linear-gradient(145deg,#263951,#83d5c6)}[data-look="ash"] .swatch{background:linear-gradient(145deg,#463b3b,#cebeaa)}
+@media(max-width:620px){header{height:60px}.intro{display:block;padding:26px 0 18px}.intro p{margin-top:12px;max-width:none}.scene{aspect-ratio:1;min-height:290px}.caption{bottom:16px;left:16px;right:16px}.looks button{flex-direction:column;align-items:start;gap:6px;padding:10px 8px;font-size:.73rem}.swatch{width:19px;height:19px}}
+@media(prefers-reduced-motion:reduce){.scene img{transition:none}}
+</style>
+<main>
+<header><span class="brand"><span class="mark" aria-hidden="true">✦</span> Atmosphere Studio</span><button class="updates" id="updates">Updates</button></header>
+<section class="intro"><h1>Light <em>shift.</em></h1><p>One scene, three moods. Explore how color and motion change what you feel.</p></section>
+<section class="scene" id="scene" data-look="ember" aria-label="Observatory scene">
+<img alt="An isolated observatory on a floating rock island above sunset clouds" src="__ART__">
+<div class="caption"><div><small id="mood">Warm light</small><h2>The Sky Observatory</h2></div><button class="motion" id="motion" aria-pressed="false">▶ Play motion</button></div>
+</section>
+<h2 class="look-heading">Color grade</h2>
+<div class="looks" aria-label="Color grade">
+<button data-look="ember" aria-pressed="true"><span class="swatch"></span>Last Ember</button>
+<button data-look="moon" aria-pressed="false"><span class="swatch"></span>Moon Tide</button>
+<button data-look="ash" aria-pressed="false"><span class="swatch"></span>Silver Ash</button>
+</div>
+</main>
+<script>
+const scene=document.querySelector('#scene');
+const motion=document.querySelector('#motion');
+const looks=[...document.querySelectorAll('.looks button')];
+const moods={ember:'Warm light',moon:'Cool light',ash:'Muted light'};
+function select(look){
+  if(!Object.hasOwn(moods,look))return;
+  scene.dataset.look=look;
+  document.querySelector('#mood').textContent=moods[look];
+  looks.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.look===look)));
+}
+looks.forEach(button=>button.addEventListener('click',()=>{
+  select(button.dataset.look);
+  parent.postMessage({type:'studio-look',look:button.dataset.look},'*');
+}));
+motion.addEventListener('click',()=>{
+  const playing=scene.classList.toggle('play');
+  motion.textContent=playing?'Ⅱ Pause motion':'▶ Play motion';
+  motion.setAttribute('aria-pressed',String(playing));
+});
+document.querySelector('#updates').addEventListener('click',()=>parent.postMessage({type:'studio-updates'},'*'));
+addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='studio-initialize')select(event.data.look)});
+async function ready(){
+  await scene.querySelector('img').decode();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>parent.postMessage({type:'studio-healthy'},'*')));
+}
+ready().catch(()=>{});
+</script>
+</html>

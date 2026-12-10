@@ -1,15 +1,5 @@
-dist/
 node_modules/
-/artifacts/evidence/
+dist/
 .DS_Store
 
-# Deterministically generated Android artwork
-/assets/icon-background.png
-/assets/icon-foreground.png
-/assets/icon-only.png
-/assets/splash.png
-/assets/splash-dark.png
-/android/app/src/main/res/drawable/splash.png
-/android/app/src/main/res/drawable-land-*/splash.png
-/android/app/src/main/res/drawable-port-*/splash.png
-/android/app/src/main/res/mipmap-*/ic_launcher*.png
+/dist/

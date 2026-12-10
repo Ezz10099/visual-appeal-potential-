@@ -1,0 +1,68 @@
+package studio.atmosphere.app;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Map;
+
+public final class StudioActivity extends Activity {
+    private static final String LOCAL_HOST = "studio.atmosphere.local";
+    private static final String FEED_HOST = "raw.githubusercontent.com";
+    private static final String FEED_PATH = "/Ezz10099/visual-appeal-potential-/atmosphere-studio/feed/";
+
+    @Override public void onCreate(Bundle savedState) {
+        super.onCreate(savedState);
+        WebView view = new WebView(this);
+        view.setBackgroundColor(0xff121211);
+        setContentView(view);
+        WebSettings settings = view.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        view.setWebChromeClient(new WebChromeClient());
+        view.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
+                return !LOCAL_HOST.equals(request.getUrl().getHost());
+            }
+
+            @Override public WebResourceResponse shouldInterceptRequest(WebView web, WebResourceRequest request) {
+                var url = request.getUrl();
+                String host = url.getHost();
+                String path = url.getPath();
+                if (!"https".equals(url.getScheme())) return unavailable();
+                if (FEED_HOST.equals(host) && path != null && path.startsWith(FEED_PATH)) return null;
+                if (!LOCAL_HOST.equals(host) || path == null) return unavailable();
+                String name = path.substring(1);
+                String mime = switch (name) {
+                    case "index.html", "runtime.html" -> "text/html";
+                    case "shell.js" -> "text/javascript";
+                    case "app.webmanifest" -> "application/manifest+json";
+                    case "icon.png" -> "image/png";
+                    default -> null;
+                };
+                if (mime == null) return unavailable();
+                try {
+                    return new WebResourceResponse(mime, "UTF-8", 200, "OK",
+                        Map.of("Cache-Control", "no-store"), getAssets().open(name));
+                } catch (IOException error) {
+                    return unavailable();
+                }
+            }
+        });
+        view.loadUrl("https://" + LOCAL_HOST + "/index.html");
+    }
+
+    private static WebResourceResponse unavailable() {
+        return new WebResourceResponse("text/plain", "UTF-8", 404, "Unavailable",
+            Map.of(), new ByteArrayInputStream(new byte[0]));
+    }
+}
