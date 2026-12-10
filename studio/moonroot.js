@@ -109,51 +109,116 @@ window.moonrootReady = new Promise(resolve => {
     poly(c, [[a[0]+x,a[1]+y],[b[0]+x,b[1]+y],[b[0]-x,b[1]-y],[a[0]-x,a[1]-y]], color);
   }
 
-  // x, shoulder lean, compression, blade angle, arm reach, rear foot, front foot, scarf lag
+  const impactAt = 470;
+  const releaseAt = 535;
+  const finishAt = 1720;
+  const contact = [154, 96];
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const ease = value => value * value * (3 - 2 * value);
+  const mix = (a, b, weight) => a + (b - a) * weight;
+  // Hip x, shoulder lean, compression, wrist x/y, blade angle, scarf lag and head turn.
   const poses = [
-    [0, 56, 0, 0, -36, 7, -8, 8, 0],
-    [130, 52, -2, 3, -82, 4, -6, 10, 3],
-    [285, 50, -5, 5, -137, 1, -5, 12, 7],
-    [350, 63, 3, 5, -110, 7, -12, 15, 12],
-    [409, 89, 8, 8, -32, 14, -16, 14, 20],
-    [452, 110, 10, 9, 18, 15, -17, 15, 22],
-    [512, 110, 10, 9, 18, 15, -17, 15, 22],
-    [620, 116, 5, 6, 44, 11, -13, 13, 16],
-    [800, 114, 1, 2, 12, 9, -8, 9, 7],
-    [960, 94, -2, 1, -23, 6, -5, 12, -5],
-    [1120, 72, -2, 2, -39, 7, -10, 9, -2],
-    [1280, 56, 0, 0, -36, 7, -8, 8, 0]
+    [0, 56, 0, 0, 63, 99, -36, 0, 0],
+    [135, 53, -3, 3, 61, 98, -76, 3, -2],
+    [250, 53, -6, 5, 51, 89, -124, 8, -3],
+    [345, 66, -3, 5, 64, 77, -156, 7, -2],
+    [389, 82, 4, 2, 93, 78, -89, 13, 1],
+    [425, 101, 9, 3, 117, 85, -42, 20, 2],
+    [impactAt, 111, 9, 7, 128, 96, 0, 25, 3],
+    [releaseAt, 111, 9, 7, 128, 96, 0, 25, 3],
+    [625, 116, 8, 10, 134, 111, 46, 15, 4],
+    [730, 111, 4, 5, 128, 109, 37, 3, 2],
+    [910, 100, -2, 2, 113, 102, 26, -5, 0],
+    [1090, 85, -1, 2, 97, 101, 4, -5, 0],
+    [1270, 71, -1, 1, 84, 99, -21, -4, 0],
+    [1460, 58, 0, 2, 70, 101, -30, -4, 0],
+    [finishAt, 56, 0, 0, 63, 99, -36, 0, 0]
   ];
 
-  function dancer(pose, idle = 0) {
-    const [, x, lean, crouch, angle, reach, rear, front, lag] = pose;
+  const dancerRear = [[369,457,48,96,9],[747,891,96,79,5],[1006,1145,79,62,5],[1265,1435,62,48,5]];
+  const dancerFront = [[241,350,64,91,7],[386,464,91,126,8],[875,1014,126,103,5],
+    [1130,1274,103,82,5],[1415,1580,82,64,5]];
+  const guardianRear = [[553,667,187,203,6],[1080,1320,203,187,5]];
+  const guardianFront = [[690,814,159,167,5],[1240,1510,167,159,5]];
+
+  function sample(keys, t) {
+    for (let i = 1; i < keys.length; i++) {
+      if (t > keys[i][0]) continue;
+      const left = keys[i-1], right = keys[i];
+      const fraction = clamp((t-left[0])/(right[0]-left[0]));
+      const weight = t >= 345 && t < impactAt ? fraction : ease(fraction);
+      return left.map((value, index) => mix(value, right[index], weight));
+    }
+    return keys.at(-1);
+  }
+
+  function foot(steps, t) {
+    let x = steps[0][2];
+    for (const [start, end, from, to, lift] of steps) {
+      if (t < start) break;
+      if (t < end) {
+        const fraction = (t-start)/(end-start);
+        return [mix(from, to, ease(fraction)), ground - Math.sin(Math.PI*fraction)*lift];
+      }
+      x = to;
+    }
+    return [x, ground];
+  }
+
+  function leg(hip, boot, face, near) {
+    const ankle = [boot[0], boot[1]-3];
+    const span = Math.hypot(ankle[0]-hip[0], ankle[1]-hip[1]) || 1;
+    const bend = Math.sqrt(Math.max(1, 12*12 - (span/2)**2)) * face;
+    const knee = [(hip[0]+ankle[0])/2 + (ankle[1]-hip[1])*bend/span,
+      (hip[1]+ankle[1])/2 - (ankle[0]-hip[0])*bend/span];
+    limb(ctx, hip, knee, near ? 8 : 7, near ? '#2c354c' : '#202538');
+    limb(ctx, knee, ankle, 6, near ? '#465d6d' : '#29334a');
+    if (near) limb(ctx, knee, [mix(knee[0], ankle[0], .72), mix(knee[1], ankle[1], .72)], 2, '#7b9b9c');
+    poly(ctx, [[boot[0]-4,boot[1]-5],[boot[0]+2,boot[1]-5],[boot[0]+7,boot[1]-2],
+      [boot[0]+7,boot[1]],[boot[0]-4,boot[1]]], '#11192a');
+    rect(ctx,boot[0]-3,boot[1]-4,5,1,near ? '#637a85' : '#373e54');
+  }
+
+  function sword(pose) {
+    const [, , , , x, y, angle] = pose;
+    const a = angle * Math.PI / 180;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    return { hand: [x,y], dx, dy, tip: [x+26*dx,y+26*dy] };
+  }
+
+  function dancer(t, idle = 0) {
+    const pose = sample(poses,t);
+    const [, x, lean, crouch, , , , lag, turn] = pose;
     const y = ground - 31 + crouch + idle;
     const sx = x + lean;
-    const hip = [x, y + 12];
-    const arm = [sx + 4, y + 3];
-    const hand = [sx + reach, y + 3 + (angle > 0 ? 8 : 0)];
-    const backKnee = [x + rear / 2 - 3, ground - 11];
-    const frontKnee = [x + front / 2 + 3, ground - 9];
+    const hip = [x, y + 11];
+    const arm = [sx + 3, y + 2];
+    const { hand, tip, dx, dy } = sword(pose);
+    const back = foot(dancerRear,t);
+    const front = foot(dancerFront,t);
+    disk(ctx, (back[0]+front[0])/2, ground, 18, '#313636', 3);
+    leg([hip[0]-3,hip[1]],back,1,false);
+    leg([hip[0]+3,hip[1]],front,1,true);
 
-    disk(ctx, x, ground, 17, '#313636', 3);
-    limb(ctx, hip, backKnee, 8, '#161b2d');
-    limb(ctx, backKnee, [x + rear, ground - 2], 6, '#24263d');
-    rect(ctx, x + rear - 3, ground - 3, 9, 3, '#141b2b');
-    limb(ctx, [hip[0]+2,hip[1]], frontKnee, 9, '#171d2f');
-    limb(ctx, frontKnee, [x + front, ground - 2], 7, '#252b42');
-    limb(ctx, frontKnee, [x + front + 1, ground - 4], 3, '#708387');
-    rect(ctx, x + front - 4, ground - 3, 11, 3, '#121827');
-
-    poly(ctx, [[sx-5,y-4],[sx-13-lag,y-1+idle],[sx-16-lag,y+6],[sx-8-lag,y+4],
-      [sx-3,y+5]], '#762f52');
-    poly(ctx, [[sx-5,y-4],[sx-14-lag,y-2+idle],[sx-17-lag,y+1],[sx-7-lag,y+1],
-      [sx,y+2]], '#da6a73');
+    const scarfTail = [sx-18-lag, y+3+lag*.28];
+    poly(ctx, [[sx-5,y-5],[sx-13-lag*.55,y-4-lag*.13],scarfTail,
+      [scarfTail[0]+6,scarfTail[1]+3],[sx-10-lag*.42,y+4],[sx-3,y+5]], '#762f52');
+    poly(ctx, [[sx-5,y-5],[sx-13-lag*.55,y-4-lag*.13],scarfTail,
+      [scarfTail[0]+5,scarfTail[1]-1],[sx-10-lag*.36,y+1],[sx,y+1]], '#da6a73');
+    const offElbow = [sx-8-lean*.62,y+8];
+    const offHand = [offElbow[0]-3-lean*.32,y+11+lean*.46];
+    limb(ctx,[sx-5,y-1],offElbow,7,'#24334a');
+    limb(ctx,offElbow,offHand,5,'#496573');
+    disk(ctx,offHand[0],offHand[1],2,'#ba8275');
     poly(ctx, [[sx-7,y-4],[sx+6,y-5],[sx+9,y+5],[x+6,y+14],[x-7,y+13],[sx-9,y+5]], '#14192a');
     poly(ctx, [[sx-5,y-3],[sx+4,y-3],[sx+7,y+4],[x+4,y+10],[x-5,y+9]], '#4c7180');
     poly(ctx, [[sx-5,y-3],[sx,y-3],[x-3,y+8],[x-6,y+6]], '#80a7a3');
     rect(ctx, x-5, y+10, 10, 2, '#bc8e62');
     rect(ctx, x+2, y+10, 2, 2, '#ffe0a5');
 
+    const head = sx + turn;
+    const hair = [head-8-lag*.22,y-11+lag*.18];
+    poly(ctx, [[head-5,y-18],[head-10,y-15],hair,[hair[0]+3,hair[1]+4],[head-4,y-8]], '#9d8b73');
     poly(ctx, [[sx-9,y-10],[sx-8,y-17],[sx-3,y-21],[sx+5,y-21],[sx+9,y-17],
       [sx+11,y-11],[sx+8,y-5],[sx-6,y-5]], '#171d2e');
     poly(ctx, [[sx-7,y-12],[sx-6,y-17],[sx-2,y-19],[sx+4,y-19],[sx+8,y-15],
@@ -163,12 +228,12 @@ window.moonrootReady = new Promise(resolve => {
     rect(ctx, sx+8, y-13, 1, 1, '#fcf3bb');
     rect(ctx, sx-6, y-6, 13, 2, '#ee8f87');
 
-    limb(ctx, arm, hand, 8, '#192437');
-    limb(ctx, arm, hand, 4, '#6b8a8d');
+    const elbow = [mix(arm[0],hand[0],.52)-3, mix(arm[1],hand[1],.52)+5];
+    limb(ctx, arm, elbow, 8, '#192437');
+    limb(ctx, arm, elbow, 5, '#5a7c82');
+    limb(ctx, elbow, hand, 6, '#335864');
+    limb(ctx, elbow, hand, 3, '#93b0a7');
     disk(ctx, hand[0], hand[1], 2, '#f0bc8d');
-    const radians = angle * Math.PI / 180;
-    const dx = Math.cos(radians), dy = Math.sin(radians);
-    const tip = [hand[0] + dx * 26, hand[1] + dy * 26];
     const start = [hand[0] + dx * 4, hand[1] + dy * 4];
     limb(ctx, [hand[0]-dy*4,hand[1]+dx*4],[hand[0]+dy*4,hand[1]-dx*4], 2, '#ffc78e');
     limb(ctx, start, tip, 6, '#213749');
@@ -176,15 +241,30 @@ window.moonrootReady = new Promise(resolve => {
     limb(ctx, [start[0]+dy,start[1]-dx], tip, 1, '#efffe8');
   }
 
-  function guardian(recoil, flash, idle = 0) {
-    const x = 172 + Math.round(recoil);
-    const y = ground - 30 + idle + Math.round(recoil * .14);
-    const p = (shape, color) => poly(ctx, shape.map(([a,b]) => [a+x,b+y]), color);
-    disk(ctx, x, ground, 24, '#2b3030', 4);
-    limb(ctx, [x-9, y+11], [x-13, ground-3], 11, '#222333');
-    limb(ctx, [x+8, y+13], [x+15, ground-3], 12, '#282735');
-    rect(ctx, x-19, ground-4, 13, 4, '#1a222d');
-    rect(ctx, x+10, ground-4, 13, 4, '#1a222d');
+  const reactions = [
+    [0,0,0,0],[impactAt,0,0,0],[releaseAt,0,0,0],[590,10,6,.34],
+    [674,16,7,.42],[795,13,4,.28],[950,7,7,.15],[1090,4,4,.09],[1370,1,2,.02],[finishAt,0,0,0]
+  ];
+
+  function guardian(t, flash, idle = 0) {
+    const [, recoil, drop, tilt] = sample(reactions,t);
+    const front = foot(guardianFront,t);
+    const back = foot(guardianRear,t);
+    const x = 172 + recoil;
+    const y = ground - 30 + idle + drop;
+    const point = (a,b) => [x+a-b*tilt,y+b+a*tilt*.55];
+    const p = (shape, color) => poly(ctx, shape.map(([a,b]) => point(a,b)), color);
+    disk(ctx, (front[0]+back[0])/2, ground, 24, '#2b3030', 4);
+    function rootLeg(a, boot, color) {
+      const hip = point(a,13);
+      const knee = [mix(hip[0],boot[0],.45)-4,mix(hip[1],boot[1],.50)];
+      limb(ctx,hip,knee,11,color);
+      limb(ctx,knee,[boot[0],boot[1]-3],9,color);
+      rect(ctx,boot[0]-6,boot[1]-4,13,4,'#1a222d');
+      rect(ctx,boot[0]-5,boot[1]-4,7,1,'#566765');
+    }
+    rootLeg(8,back,'#303441');
+    rootLeg(-9,front,'#414b52');
     p([[-19,1],[-10,-12],[5,-15],[16,-9],[21,7],[15,17],[-14,17]], '#202638');
     p([[-18,2],[-8,-11],[4,-11],[13,-7],[9,0],[-2,7],[-13,11]], '#647271');
     p([[-13,5],[-3,-4],[9,-6],[17,1],[15,13],[4,16],[-10,14]], '#465455');
@@ -196,11 +276,12 @@ window.moonrootReady = new Promise(resolve => {
     p([[5,-21],[11,-27],[13,-29],[13,-26],[8,-20]], '#798779');
     p([[-12,-13],[-9,-20],[0,-23],[7,-18],[9,-9],[2,-5],[-8,-6]], '#526360');
     p([[-11,-13],[-8,-18],[-1,-20],[2,-14],[-3,-7],[-9,-8]], '#8a9280');
-    rect(ctx, x-8, y-14, 6, 2, '#ffc17b');
-    rect(ctx, x-8, y-14, 2, 1, '#fff9b0');
-    disk(ctx, x-3, y+5, 7, '#4b4942');
-    disk(ctx, x-3, y+5, 4, '#b8815e');
-    disk(ctx, x-4, y+4, 2, '#ffe8a4');
+    p([[-8,-14],[-2,-14],[-2,-12],[-8,-12]],'#ffc17b');
+    p([[-8,-14],[-6,-14],[-6,-13],[-8,-13]],'#fff9b0');
+    const lamp = point(-3,5);
+    disk(ctx, ...lamp, 7, '#4b4942');
+    disk(ctx, ...lamp, 4, '#b8815e');
+    disk(ctx, lamp[0]-1,lamp[1]-1,2,'#ffe8a4');
     if (flash) {
       p([[-12,-13],[-9,-20],[-3,-17],[3,-14],[-3,-9]], '#fff5d9');
       p([[-18,1],[-8,-10],[4,-10],[-1,-3],[-10,6]], '#c5ddc6');
@@ -214,36 +295,32 @@ window.moonrootReady = new Promise(resolve => {
   });
 
   function effects(t) {
-    if (t >= 390 && t < 535) {
-      const fraction = Math.min(1, (t - 390) / 62);
-      const alpha = Math.max(0, 1 - (t - 452) / 83);
-      const center = [117, 103];
-      const start = -2.15;
-      const end = start + fraction * 2.37;
-      const outer = [], inner = [];
-      for (let a = start; a < end + .04; a += .09) {
-        const width = 1 + 6 * (a - start) / 2.37;
-        outer.push([center[0] + Math.cos(a) * 42, center[1] + Math.sin(a) * 33]);
-        inner.unshift([center[0] + Math.cos(a) * (42-width), center[1] + Math.sin(a) * (33-width)]);
+    if (t >= 391 && t < 610) {
+      const at = Math.min(t,impactAt);
+      const outer = [];
+      const inner = [];
+      for (let time = Math.max(365,at-66); time < at; time += 5) {
+        const blade = sword(sample(poses,time));
+        outer.push(blade.tip);
+        inner.unshift([blade.tip[0]-blade.dx*5,blade.tip[1]-blade.dy*5]);
       }
-      ctx.globalAlpha = Math.min(1, alpha);
-      poly(ctx, outer.concat(inner), '#7cd8bb');
-      if (outer.length > 3) {
-        const tip = outer.at(-1);
-        limb(ctx, outer.at(-3), tip, 3, '#f3ffe2');
-      }
+      outer.push(sword(sample(poses,at)).tip);
+      ctx.globalAlpha = t <= impactAt ? .86 : .86 * (1 - (t-impactAt)/140);
+      poly(ctx,outer.concat(inner),'#8ce7c7');
+      if (outer.length >= 2) limb(ctx,outer.at(-2),outer.at(-1),2,'#ebffdb');
       ctx.globalAlpha = 1;
     }
-    if (t < 452 || t > 860) return;
-    const elapsed = (t - 452) / 408;
-    if (elapsed < .15) {
-      const radius = Math.round(4 + elapsed * 50);
-      poly(ctx, [[152-radius,102],[149,99],[151,102-radius],[154,99],[152+radius,102],
-        [155,104],[152,102+radius],[149,104]], '#f8ffcf');
+    if (t < impactAt || t > 890) return;
+    const elapsed = (t - impactAt) / (890-impactAt);
+    const [cx, cy] = contact;
+    if (elapsed < .16) {
+      const radius = Math.round(2 + elapsed * 67);
+      poly(ctx, [[cx-radius,cy],[cx-2,cy-2],[cx+1,cy-radius],[cx+2,cy-2],
+        [cx+radius,cy],[cx+2,cy+2],[cx,cy+radius],[cx-2,cy+2]], '#f8ffcf');
     }
     for (const [vx, vy, size] of sparks) {
-      const x = 152 + vx * elapsed;
-      const y = 102 + vy * elapsed + elapsed * elapsed * 17;
+      const x = cx + vx * elapsed;
+      const y = cy + vy * elapsed + elapsed * elapsed * 17;
       const amount = Math.ceil(size * (1 - elapsed));
       if (amount) rect(ctx, x, y, amount, amount, elapsed < .38 ? '#ffe7a4' : '#a5d8aa');
     }
@@ -258,6 +335,7 @@ window.moonrootReady = new Promise(resolve => {
 
   const play = document.querySelector('#strike');
   const speed = document.querySelector('#speed');
+  const effectsToggle = document.querySelector('#effects');
   const status = document.querySelector('#combat-status');
   const timeline = [...document.querySelectorAll('[data-phase]')];
   const pixel = document.querySelector('#pixel-study');
@@ -269,6 +347,7 @@ window.moonrootReady = new Promise(resolve => {
   let frame = 0;
   let phase = '';
   let rate = 1;
+  let effectsOn = true;
 
   function showPhase(next, label) {
     if (phase === next) return;
@@ -279,7 +358,8 @@ window.moonrootReady = new Promise(resolve => {
 
   function draw(now, t) {
     const idle = reduceMotion.matches ? 0 : Math.round(Math.sin(now / 280));
-    const shake = !reduceMotion.matches && t !== null && t >= 452 && t < 512;
+    const hit = t !== null && t >= impactAt && t < releaseAt;
+    const shake = effectsOn && !reduceMotion.matches && hit;
     ctx.drawImage(backdrop, 0, 0);
     ctx.save();
     if (shake) ctx.translate(t < 479 ? 2 : -1, t < 480 ? 0 : 1);
@@ -289,15 +369,9 @@ window.moonrootReady = new Promise(resolve => {
           70 + (i * 17 % 55) + Math.round(Math.cos(now / 1000 + i) * 3), 1, 1, i % 3 ? '#809d8c' : '#cadca6');
       }
     }
-    const recoil = t === null || t < 452 ? 0 : Math.max(0, 16 * (1 - (t - 452) / 480));
-    guardian(recoil, shake, t === null ? idle : 0);
-    let pose = poses[0];
-    if (t !== null) for (const key of poses) {
-      if (key[0] > t) break;
-      pose = key;
-    }
-    dancer(pose, t === null ? idle : 0);
-    if (t !== null) effects(t);
+    guardian(t ?? 0, effectsOn && hit, t === null ? idle : 0);
+    dancer(t ?? 0, t === null ? -idle : 0);
+    if (effectsOn && t !== null) effects(t);
     ctx.restore();
   }
 
@@ -306,14 +380,14 @@ window.moonrootReady = new Promise(resolve => {
     if (pixel.hidden || document.hidden) { last = null; return; }
     if (elapsed !== null && last !== null) elapsed += Math.min(45, now - last) * rate;
     last = now;
-    if (elapsed !== null && elapsed >= 1280) {
+    if (elapsed !== null && elapsed >= finishAt) {
       elapsed = null;
       play.textContent = 'Replay strike';
       showPhase('complete', 'Ready');
     } else if (elapsed !== null) {
-      if (elapsed < 350) showPhase('windup', 'Wind-up');
-      else if (elapsed < 452) showPhase('strike', 'Strike');
-      else if (elapsed < 512) showPhase('impact', 'Impact');
+      if (elapsed < 345) showPhase('windup', 'Wind-up');
+      else if (elapsed < impactAt) showPhase('strike', 'Strike');
+      else if (elapsed < releaseAt) showPhase('impact', 'Impact');
       else showPhase('recover', 'Recovery');
     }
     draw(now, elapsed);
@@ -352,6 +426,12 @@ window.moonrootReady = new Promise(resolve => {
   speed.addEventListener('click', () => {
     rate = rate === 1 ? .5 : 1;
     speed.setAttribute('aria-pressed', String(rate === .5));
+  });
+  effectsToggle.addEventListener('click', () => {
+    effectsOn = !effectsOn;
+    effectsToggle.setAttribute('aria-pressed', String(effectsOn));
+    effectsToggle.textContent = effectsOn ? 'Effects on' : 'Effects off';
+    schedule();
   });
   document.addEventListener('visibilitychange', () => { last = null; schedule(); });
   if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', schedule);
