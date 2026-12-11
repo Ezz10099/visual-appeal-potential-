@@ -1,4 +1,4 @@
-const cacheName = 'atmosphere-shell-v1';
+const cacheName = 'atmosphere-shell-v2';
 const files = ['./', './index.html', './shell.js', './runtime.html', './app.webmanifest', './icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)));
