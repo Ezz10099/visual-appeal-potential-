@@ -130,7 +130,9 @@ check.onclick = async () => {
   report('Checking the signed release feed…');
   try {
     const candidate = await release();
-    if (candidate.version <= Math.max(state.active?.version ?? bundled, state.highest ?? bundled)) {
+    // A restore may leave the active runtime below an already verified release.
+    if (candidate.version <= (state.active?.version ?? bundled) ||
+        candidate.version < (state.highest ?? bundled)) {
       report('No newer runtime is available.');
       return;
     }
