@@ -22,7 +22,7 @@ if [[ "${ATMOSPHERE_CHANNEL:-}" == copperwood-test ]]; then
     cp web/{app.webmanifest,icon.png,index.html,shell.js} "$assets"
     cp "test-feed/objects/$(node -p "require('./test-feed/release.json').sha256").html" "$assets/runtime.html"
     bundled_version=$(node -p "require('./test-feed/release.json').version")
-    sed -i "s/<html lang=\"en\">/<html lang=\"en\" data-runtime-version=\"$bundled_version\">/" "$assets/index.html"
+    sed -i "s/<html lang=\"en\">/<html lang=\"en\" data-runtime-version=\"$bundled_version\" data-android-build=\"$version\">/" "$assets/index.html"
     alias=copperwood-test
     password="file:${COPPERWOOD_KEYSTORE_PASSWORD_FILE:?Password file required}"
     output=dist/Copperwood-Test.apk

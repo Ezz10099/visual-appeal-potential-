@@ -32,7 +32,7 @@ The fox-mask fighter uses original AI-assisted artwork created on 2026-12-11 fro
 
 ### Copperwood Test on Android
 
-The Android installer and the game have separate version numbers. Install the latest Copperwood APK over an earlier Copperwood Test installation to keep its data. The Android 8+ package ID is `studio.atmosphere.copperwoodtest`. Both update controls live in **Updates**.
+[Install Copperwood Test build 3](https://raw.githubusercontent.com/Ezz10099/visual-appeal-potential-/atmosphere-studio/test-feed/android/f4584e9155f41875f0e329cac4ac8ccbae5db890cf8258dafc03ecf295a646ee.apk). The Android installer and the game have separate version numbers. Install the latest Copperwood APK over an earlier Copperwood Test installation to keep its data. The Android 8+ package ID is `studio.atmosphere.copperwoodtest`. Both update controls live in **Updates**.
 
 - **Check for updates** retrieves the game from `test-feed/release.json`. Build the runtime with `node scripts/build-runtime.mjs /tmp/copperwood.html`, then use `node scripts/build-test-feed.mjs VERSION /tmp/copperwood.html` and commit the manifest and its content-addressed HTML to `atmosphere-studio`. The client checks size and SHA-256, trial-boots the sandboxed scene, and restores the fallback on failure.
 - **Android app updates → Check for APK updates** reads `test-feed/android/release.json` on the same branch. The client checks the version, APK size, SHA-256, package ID and pinned signing certificate. Android asks for confirmation before installation. The APK URL is the manifest directory followed by its SHA-256 and `.apk`.

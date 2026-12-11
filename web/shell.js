@@ -27,7 +27,9 @@ function save(next) {
 }
 function report(message) {
   status.textContent = message;
-  document.querySelector('#version').textContent = 'Installed runtime v' + (state.active?.version ?? bundled);
+  const nativeBuild = document.documentElement.dataset.androidBuild;
+  const suffix = nativeBuild ? ' · Android build ' + nativeBuild : '';
+  document.querySelector('#version').textContent = 'Installed runtime v' + (state.active?.version ?? bundled) + suffix;
   previous.hidden = !state.previous;
 }
 function rollback() {
