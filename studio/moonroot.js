@@ -6,6 +6,9 @@ window.moonrootReady = new Promise((resolve, reject) => {
   sprites.height = 158;
   const ctx = sprites.getContext('2d');
   const backdrop = document.querySelector('#copperwood-art');
+  const duelist = document.querySelector('#duelist-art');
+  // Compose the original stage at 2x so fine mask, cloth and blade pixels survive.
+  view.setTransform(2, 0, 0, 2, 0, 0);
   const sceneFootY = 208;
   view.imageSmoothingEnabled = false;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -264,8 +267,8 @@ window.moonrootReady = new Promise((resolve, reject) => {
     return [Math.cos(angle) * speed, Math.sin(angle) * speed, 1 + i % 3];
   });
 
-  function effects(t) {
-    if (t >= 391 && t < 610) {
+  function effects(t, legacyTrail) {
+    if (legacyTrail && t >= 391 && t < 610) {
       const at = Math.min(t,impactAt);
       const outer = [];
       const inner = [];
@@ -306,7 +309,47 @@ window.moonrootReady = new Promise((resolve, reject) => {
   const newArt = createCopperwoodSprites({ctx,rect,poly,disk,limb,ground,foot,sample,sword,
     poses,reactions,dancerRear,dancerFront,guardianRear,guardianFront,contact,impactAt});
   const artSwitch = document.querySelector('#sprite-pass');
-  let handDrawn = false;
+  const artNames = ['Fox duelist', 'Hand-drawn', 'Original'];
+  let artIndex = 0;
+
+  // The atlas uses a fixed foot-line. Frames 0–19 form one breathing cycle;
+  // the remaining drawings are individually keyed to the encounter clock.
+  const [stride, passing, raised, contactPose, swept, gather, drive, low, guard] =
+    [20, 21, 22, 23, 24, 25, 26, 27, 28];
+  const attackDrawings = [
+    [0, 0], [65, gather], [180, raised], [374, drive], [432, contactPose],
+    [565, swept], [640, low], [830, swept], [985, guard], [1300, 0]
+  ];
+  function drawDuelist(t, gait, travel, now, shakeX) {
+    let cell;
+    let x = 69 + (travel - 1) * 100;
+    let lift = 0;
+    let height = 81;
+    if (gait) {
+      const phase = gait.cycle % 1;
+      cell = phase < .5 ? stride : passing;
+      lift = Math.sin(phase * Math.PI * 2) ** 2 * 2.6 * gait.power;
+      if (gait.power < .24 && travel > .95) cell = 0;
+    } else if (t === null) {
+      cell = reduceMotion.matches ? 0 : Math.floor(now / 110) % 20;
+    } else {
+      const pose = sample(poses, t);
+      x = pose[1];
+      cell = 0;
+      for (const [time, drawing] of attackDrawings) {
+        if (t < time) break;
+        cell = drawing;
+      }
+      // Settle into the loaded and recovery drawings while keeping the soles down.
+      if (cell === gather || cell === raised || cell === guard) height -= pose[3] * .3;
+    }
+    const scale = 1.14;
+    const left = -32 + shakeX + (x - 48) * scale;
+    const footY = sceneFootY - lift * scale;
+    view.drawImage(duelist, cell % 5 * 192, Math.floor(cell / 5) * 162, 192, 162,
+      Math.round(left * 2) / 2, Math.round((footY - height * 151 / 162 * scale) * 2) / 2,
+      96 * scale, height * scale);
+  }
   const play = document.querySelector('#strike');
   const speed = document.querySelector('#speed');
   const effectsToggle = document.querySelector('#effects');
@@ -337,7 +380,7 @@ window.moonrootReady = new Promise((resolve, reject) => {
     const idle = reduceMotion.matches ? 0 : Math.sin(now / 305);
     const hit = t !== null && t >= impactAt && t < releaseAt;
     const shake = effectsOn && !reduceMotion.matches && hit;
-    view.drawImage(backdrop, 0, 0, canvas.width, canvas.height);
+    view.drawImage(backdrop, 0, 0, 200, 265);
     ctx.clearRect(0, 0, sprites.width, sprites.height);
     const progress = entrance === null ? 1 : clamp(entrance / entranceDuration);
     const travel = Math.sin(progress * Math.PI / 2);
@@ -348,19 +391,26 @@ window.moonrootReady = new Promise((resolve, reject) => {
     ctx.save();
     ctx.translate(Math.round((1 - travel) * 107),0);
     const guardianBob = gait ? -Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * 3 * gait.power : idle;
-    if (handDrawn) newArt.guardian(t ?? 0,guardianBob,gait,now);
+    if (artIndex !== 2) newArt.guardian(t ?? 0,guardianBob,gait,now);
     else guardian(t ?? 0,effectsOn && hit,guardianBob,gait,now);
     ctx.restore();
     ctx.save();
     ctx.translate(Math.round((travel - 1) * 100),0);
     const fighterBob = gait ? -Math.abs(Math.sin(gait.cycle * Math.PI * 2)) * 4 * gait.power : -idle;
-    if (handDrawn) newArt.fighter(t ?? 0,fighterBob,gait,now);
+    if (artIndex === 0) disk(ctx, gait ? 69 : sample(poses,t ?? 0)[1], ground, 16, '#313835', 2);
+    else if (artIndex === 1) newArt.fighter(t ?? 0,fighterBob,gait,now);
     else dancer(t ?? 0,fighterBob,gait,now);
     ctx.restore();
-    if (effectsOn && t !== null) effects(t);
-    const scale = 1.14;
-    view.drawImage(sprites, -32 + (shake ? 2 : 0), Math.round(sceneFootY-ground*scale),
-      Math.round(sprites.width*scale), Math.round(sprites.height*scale));
+    const shakeX = shake ? 2 : 0;
+    const composite = () => view.drawImage(sprites, -32 + shakeX, Math.round(sceneFootY-ground*1.14),
+      Math.round(sprites.width*1.14), Math.round(sprites.height*1.14));
+    composite();
+    if (artIndex === 0) drawDuelist(t, gait, travel, now, shakeX);
+    if (effectsOn && t !== null) {
+      ctx.clearRect(0, 0, sprites.width, sprites.height);
+      effects(t, artIndex !== 0);
+      composite();
+    }
   }
 
   function tick(now) {
@@ -441,9 +491,8 @@ window.moonrootReady = new Promise((resolve, reject) => {
   });
   document.querySelector('#approach-again').addEventListener('click', restart);
   artSwitch.addEventListener('click', () => {
-    handDrawn = !handDrawn;
-    artSwitch.setAttribute('aria-pressed',String(handDrawn));
-    artSwitch.textContent = handDrawn ? 'Art: Hand-drawn' : 'Art: Original';
+    artIndex = (artIndex + 1) % artNames.length;
+    artSwitch.textContent = 'Art: ' + artNames[artIndex];
     schedule();
   });
   speed.addEventListener('click', () => {
@@ -458,7 +507,7 @@ window.moonrootReady = new Promise((resolve, reject) => {
   });
   document.addEventListener('visibilitychange', () => { last = null; schedule(); });
   if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', schedule);
-  backdrop.decode().then(() => {
+  Promise.all([backdrop.decode(), duelist.decode()]).then(() => {
     draw(0);
     restart();
     resolve();

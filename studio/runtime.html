@@ -63,8 +63,9 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
 <section id="pixel-study">
   <div class="intro"><h1>Copperwood <em>Pass.</em></h1></div>
   <img id="copperwood-art" hidden alt="" src="__FOREST__">
+  <img id="duelist-art" hidden alt="" src="__DUELIST__">
   <figure class="stage">
-    <canvas id="arena" width="200" height="265" role="button" tabindex="0" aria-label="Copperwood encounter. Tap to attack once the fighters stop."></canvas>
+    <canvas id="arena" width="400" height="530" role="button" tabindex="0" aria-label="Copperwood encounter. Tap to attack once the fighters stop."></canvas>
     <figcaption><span>Copperwood</span><span id="combat-status">Approaching</span></figcaption>
   </figure>
   <div class="combat-controls" aria-label="Animation controls">
@@ -73,7 +74,7 @@ h1 em{font-weight:400;color:var(--accent)}.intro p{color:var(--sub);line-height:
     <button id="effects" aria-pressed="true">Effects on</button>
   </div>
   <div class="study-options"><button id="approach-again" class="motion">Replay entrance</button>
-  <button id="sprite-pass" class="motion" aria-pressed="false" aria-label="Hand-drawn sprites">Art: Original</button></div>
+  <button id="sprite-pass" class="motion" title="Switch fighter art">Art: Fox duelist</button></div>
   <ol class="timeline" aria-label="Strike phases">
     <li data-phase="windup">Wind-up</li><li data-phase="strike">Strike</li>
     <li data-phase="impact">Impact</li><li data-phase="recover">Recovery</li>
@@ -117,6 +118,7 @@ motion.addEventListener('click',()=>{
   motion.textContent=playing?'Ⅱ Pause motion':'▶ Play motion';
   motion.setAttribute('aria-pressed',String(playing));
 });
+document.querySelector('#updates').hidden = window.parent === window;
 document.querySelector('#updates').addEventListener('click',()=>parent.postMessage({type:'studio-updates'},'*'));
 addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='studio-initialize')select(event.data.look)});
 async function ready(){

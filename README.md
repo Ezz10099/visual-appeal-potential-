@@ -23,3 +23,9 @@ APK releases use the same certificate, increasing Android version codes, and Git
 Signed runtime 3 adds a one-tap pixel-art duel with a half-speed timing control. **Light study** leads back to the observatory. The original characters and arena are rendered on a 240 × 158 logical pixel grid from `studio/moonroot.js`. The timing study separates wind-up, strike, impact, and recovery, and uses the existing signed web release feed.
 
 For an OTA-only build, run `node scripts/build-runtime.mjs /tmp/atmosphere-runtime.html` and sign that output. This keeps the native APK's bundled fallback distinct from the downloadable runtime.
+
+### Copperwood fox duelist proof
+
+Build the standalone encounter with `node scripts/build-runtime.mjs /tmp/fox-duelist.html` and open the resulting HTML in a browser. After the entrance, tap the arena or **Tap to attack**. **Art** cycles between the fox duelist and the two earlier sprite treatments.
+
+The fox-mask fighter uses original AI-assisted artwork created on 2026-12-11 from the Copperwood duelist concept. Two transparent sheets supplied ten poses. The runtime atlas uses a common palette, fixed foot pivots, and twenty breathing frames derived from the standing drawing. The sword lunge is registered to the existing encounter's hit point. The illustrated fighter renders on a double-resolution canvas over the existing portrait stage.
