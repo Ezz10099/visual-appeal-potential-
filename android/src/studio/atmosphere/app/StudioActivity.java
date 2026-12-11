@@ -32,11 +32,11 @@ public final class StudioActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         view.setWebChromeClient(new WebChromeClient());
-        ApkUpdates apkUpdates = testChannel ? null : new ApkUpdates(this);
+        ApkUpdates apkUpdates = new ApkUpdates(this, testChannel);
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
                 Uri url = request.getUrl();
-                if (apkUpdates != null && request.isForMainFrame() && request.hasGesture() &&
+                if (request.isForMainFrame() && request.hasGesture() &&
                     ("https://" + localHost + "/android-updates").equals(url.toString()) &&
                     ("https://" + localHost + "/index.html").equals(web.getUrl())) {
                     apkUpdates.open();

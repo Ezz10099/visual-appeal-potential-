@@ -38,7 +38,7 @@ public final class VerifiedApkProvider extends ContentProvider {
             File file = verifiedFile(uri);
             MatrixCursor.RowBuilder row = cursor.newRow();
             for (String column : columns) {
-                if (OpenableColumns.DISPLAY_NAME.equals(column)) row.add("Atmosphere-Studio-" + file.getName());
+                if (OpenableColumns.DISPLAY_NAME.equals(column)) row.add(getContext().getPackageName() + "-" + file.getName());
                 else if (OpenableColumns.SIZE.equals(column)) row.add(file.length());
                 else row.add(null);
             }

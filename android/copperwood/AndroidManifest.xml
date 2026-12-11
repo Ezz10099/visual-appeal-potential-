@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.atmosphere.copperwoodtest" android:versionCode="1" android:versionName="1.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application android:label="Copperwood Test" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@drawable/studio">
         <activity android:name="studio.atmosphere.app.StudioActivity" android:exported="true">
             <intent-filter>
@@ -8,5 +9,6 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <provider android:name="studio.atmosphere.app.VerifiedApkProvider" android:authorities="studio.atmosphere.copperwoodtest.verifiedapk" android:exported="false" android:grantUriPermissions="true"/>
     </application>
 </manifest>

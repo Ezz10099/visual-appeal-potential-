@@ -15,7 +15,8 @@ alias=androiddebugkey
 password=pass:android
 output=dist/Atmosphere-Studio.apk
 if [[ "${ATMOSPHERE_CHANNEL:-}" == copperwood-test ]]; then
-    cp android/copperwood/AndroidManifest.xml "$build/AndroidManifest.xml"
+    sed -e "s/android:versionCode=\"1\"/android:versionCode=\"$version\"/" \
+        -e "s/android:versionName=\"1.0\"/android:versionName=\"$version.0\"/" android/copperwood/AndroidManifest.xml > "$build/AndroidManifest.xml"
     assets="$build/assets"
     mkdir -p "$assets"
     cp web/{app.webmanifest,icon.png,index.html,shell.js} "$assets"

@@ -1,0 +1,70 @@
+name: Publish Copperwood Test APK
+on:
+  push:
+    branches: [atmosphere-studio]
+    paths: ['release/copperwood-build']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: copperwood-native-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/atmosphere-studio'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: atmosphere-studio
+      - name: Check the requested build
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat release/copperwood-build)
+          [[ "$version" =~ ^[1-9][0-9]{0,8}$ ]]
+          published=$(node -p "require('./test-feed/android/release.json').version")
+          if (( version < published )); then exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if (( version > published )); then
+            echo 'needed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.build.outputs.needed == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android tools
+        if: steps.build.outputs.needed == 'true'
+        run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and verify signed installer
+        if: steps.build.outputs.needed == 'true'
+        env:
+          COPPERWOOD_ANDROID_SIGNER: ${{ secrets.COPPERWOOD_ANDROID_SIGNER }}
+          ATMOSPHERE_VERSION_CODE: ${{ steps.build.outputs.version }}
+          ATMOSPHERE_CHANNEL: copperwood-test
+        run: |
+          set -euo pipefail
+          umask 077
+          signing=$(mktemp -d)
+          trap 'rm -rf "$signing"' EXIT
+          export ATMOSPHERE_APK_KEYSTORE="$signing/shell.p12"
+          export COPPERWOOD_KEYSTORE_PASSWORD_FILE="$signing/pass"
+          node scripts/restore-copperwood-signer.mjs
+          unset COPPERWOOD_ANDROID_SIGNER
+          bash scripts/build-apk.sh
+          bash scripts/stage-copperwood-apk.sh "$ATMOSPHERE_VERSION_CODE" dist/Copperwood-Test.apk
+      - name: Publish the APK and manifest together
+        if: steps.build.outputs.needed == 'true'
+        env:
+          BUILD_NUMBER: ${{ steps.build.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add test-feed/android
+          git commit -m "Publish Copperwood Test Android build $BUILD_NUMBER"
+          git push origin HEAD:atmosphere-studio

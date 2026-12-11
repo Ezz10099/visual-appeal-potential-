@@ -32,10 +32,16 @@ final class ApkUpdates {
     private static final String TAG_PREFIX = "atmosphere-studio-v";
     private static final int MAX_APK_BYTES = 25 * 1024 * 1024;
     private static final String SIGNER = "804652c9157d908211caad8bba3aa439790db6740f6dfc9ab3a61dfa550e4c13";
+    private static final String TEST_FEED = "https://raw.githubusercontent.com/" + REPOSITORY + "/atmosphere-studio/test-feed/android/";
+    private static final String TEST_SIGNER = "9387b99e9c7593ee6f19e9db60f43e2d1aada0ea435f9ef5ad1b855f5ec36c09";
+    private final boolean testChannel;
     private final Activity activity;
     private boolean working;
 
-    ApkUpdates(Activity activity) { this.activity = activity; }
+    ApkUpdates(Activity activity, boolean testChannel) {
+        this.activity = activity;
+        this.testChannel = testChannel;
+    }
 
     void open() {
         if (working) return;
@@ -71,7 +77,7 @@ final class ApkUpdates {
         if (!activity.getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(activity)
                 .setTitle("Allow Android installation")
-                .setMessage("Android requires permission to install updates from Atmosphere Studio Preview. After allowing it, return to the app and check for updates again.")
+                .setMessage("Android requires permission to install updates from this app. After allowing it, return to the app and check for updates again.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Open Android settings", (dialog, button) -> {
                     try {
@@ -140,7 +146,8 @@ final class ApkUpdates {
             version(candidate) != expectedVersion || version(candidate) <= version(installed)) {
             throw new IOException("The APK does not match this app or its published version.");
         }
-        if (!SIGNER.equals(signer(candidate)) || !SIGNER.equals(signer(installed))) {
+        String expectedSigner = testChannel ? TEST_SIGNER : SIGNER;
+        if (!expectedSigner.equals(signer(candidate)) || !expectedSigner.equals(signer(installed))) {
             throw new IOException("The APK signer does not match this installation.");
         }
     }
@@ -191,8 +198,8 @@ final class ApkUpdates {
         return result;
     }
 
-    private static Release latest(long installed) throws Exception {
-        HttpsURLConnection connection = connect(RELEASES);
+    private Release latest(long installed) throws Exception {
+        HttpsURLConnection connection = connect(testChannel ? TEST_FEED + "release.json" : RELEASES);
         try (InputStream input = connection.getInputStream()) {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
@@ -201,10 +208,20 @@ final class ApkUpdates {
                 if (output.size() + count > 1024 * 1024) throw new IOException("Release listing is too large.");
                 output.write(buffer, 0, count);
             }
-            return selectRelease(new JSONArray(new String(output.toByteArray(), StandardCharsets.UTF_8)), installed);
+            String json = new String(output.toByteArray(), StandardCharsets.UTF_8);
+            return testChannel ? testRelease(new JSONObject(json), installed) : selectRelease(new JSONArray(json), installed);
         } finally {
             connection.disconnect();
         }
+    }
+
+    static Release testRelease(JSONObject manifest, long installed) throws Exception {
+        long version = manifest.getLong("version");
+        long size = manifest.getLong("size");
+        String digest = manifest.getString("sha256");
+        if (version < 1 || version > 999999999 || size <= 0 || size > MAX_APK_BYTES ||
+            !digest.matches("[0-9a-f]{64}")) throw new IOException("Invalid Copperwood APK manifest.");
+        return version <= installed ? null : new Release((int) version, (int) size, digest, TEST_FEED + digest + ".apk");
     }
 
     private static HttpsURLConnection connect(String address) throws IOException {
@@ -212,7 +229,7 @@ final class ApkUpdates {
         for (int redirect = 0; redirect <= 4; redirect++) {
             String host = url.getHost();
             if (!"https".equals(url.getProtocol()) || url.getUserInfo() != null || url.getPort() != -1 ||
-                !(host.equals("api.github.com") || host.equals("github.com") ||
+                !((host.equals("raw.githubusercontent.com") && url.toString().startsWith(TEST_FEED)) || host.equals("api.github.com") || host.equals("github.com") ||
                   host.equals("release-assets.githubusercontent.com") || host.equals("objects.githubusercontent.com"))) {
                 throw new IOException("Unrecognized APK download host.");
             }

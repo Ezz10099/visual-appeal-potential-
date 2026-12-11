@@ -203,4 +203,4 @@ if (!copperwoodTest && 'serviceWorker' in navigator && location.hostname !== 'st
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-if (location.hostname === 'studio.atmosphere.local') document.querySelector('#android-updates').hidden = false;
+if (location.hostname === 'studio.atmosphere.local' || copperwoodTest) document.querySelector('#android-updates').hidden = false;
