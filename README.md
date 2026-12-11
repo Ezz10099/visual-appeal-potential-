@@ -29,3 +29,11 @@ For an OTA-only build, run `node scripts/build-runtime.mjs /tmp/atmosphere-runti
 Build the standalone encounter with `node scripts/build-runtime.mjs /tmp/fox-duelist.html` and open the resulting HTML in a browser. After the entrance, tap the arena or **Tap to attack**. **Art** cycles between the fox duelist and the two earlier sprite treatments.
 
 The fox-mask fighter uses original AI-assisted artwork created on 2026-12-11 from the Copperwood duelist concept. Two transparent sheets supplied ten poses. The runtime atlas uses a common palette, fixed foot pivots, and twenty breathing frames derived from the standing drawing. The sword lunge is registered to the existing encounter's hit point. The illustrated fighter renders on a double-resolution canvas over the existing portrait stage.
+
+### Copperwood Test on Android
+
+[Install Copperwood Test](https://github.com/Ezz10099/visual-appeal-potential-/releases/download/copperwood-test-v1/Copperwood-Test.apk). This separate Android app includes the fox duelist in its offline v7 fallback and requests Internet access for optional runtime updates.
+
+**Updates → Check for updates** reads the dedicated `test-feed/` path on this repository's `atmosphere-studio` branch over HTTPS. Publishing to that branch grants authority to publish Copperwood Test gameplay. The client checks the version, download size and SHA-256, runs the scene in a sandboxed frame and rolls back an unhealthy trial. The Atmosphere Studio Preview package uses its original signed feed.
+
+For the next game update, run `node scripts/build-runtime.mjs /tmp/copperwood.html` and `node scripts/build-test-feed.mjs 8 /tmp/copperwood.html` (increment for later releases). Commit the generated manifest and content-addressed object together with the game changes to `atmosphere-studio`. Future gameplay updates use this GitHub path directly. To rebuild the native shell, use `ATMOSPHERE_CHANNEL=copperwood-test` with the Android SDK, the retained Copperwood APK keystore and its password file via `ATMOSPHERE_APK_KEYSTORE` and `COPPERWOOD_KEYSTORE_PASSWORD_FILE`.

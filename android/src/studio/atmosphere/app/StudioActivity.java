@@ -14,12 +14,14 @@ import java.io.IOException;
 import java.util.Collections;
 
 public final class StudioActivity extends Activity {
-    private static final String LOCAL_HOST = "studio.atmosphere.local";
     private static final String FEED_HOST = "raw.githubusercontent.com";
-    private static final String FEED_PATH = "/Ezz10099/visual-appeal-potential-/atmosphere-studio/feed/";
+    private static final String REPO_PATH = "/Ezz10099/visual-appeal-potential-/atmosphere-studio/";
 
     @Override public void onCreate(Bundle savedState) {
         super.onCreate(savedState);
+        final boolean testChannel = "studio.atmosphere.copperwoodtest".equals(getPackageName());
+        final String localHost = testChannel ? "copperwood.test.local" : "studio.atmosphere.local";
+        final String feedPath = REPO_PATH + (testChannel ? "test-feed/" : "feed/");
         WebView view = new WebView(this);
         view.setBackgroundColor(0xff121211);
         setContentView(view);
@@ -30,18 +32,18 @@ public final class StudioActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         view.setWebChromeClient(new WebChromeClient());
-        ApkUpdates apkUpdates = new ApkUpdates(this);
+        ApkUpdates apkUpdates = testChannel ? null : new ApkUpdates(this);
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
                 Uri url = request.getUrl();
-                if (request.isForMainFrame() && request.hasGesture() &&
-                    ("https://" + LOCAL_HOST + "/android-updates").equals(url.toString()) &&
-                    ("https://" + LOCAL_HOST + "/index.html").equals(web.getUrl())) {
+                if (apkUpdates != null && request.isForMainFrame() && request.hasGesture() &&
+                    ("https://" + localHost + "/android-updates").equals(url.toString()) &&
+                    ("https://" + localHost + "/index.html").equals(web.getUrl())) {
                     apkUpdates.open();
                     return true;
                 }
                 if (!request.isForMainFrame() && "about:srcdoc".equals(url.toString())) return false;
-                return !LOCAL_HOST.equals(url.getHost());
+                return !localHost.equals(url.getHost());
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView web, WebResourceRequest request) {
@@ -49,8 +51,8 @@ public final class StudioActivity extends Activity {
                 String host = url.getHost();
                 String path = url.getPath();
                 if (!"https".equals(url.getScheme())) return unavailable();
-                if (FEED_HOST.equals(host) && path != null && path.startsWith(FEED_PATH)) return null;
-                if (!LOCAL_HOST.equals(host) || path == null) return unavailable();
+                if (FEED_HOST.equals(host) && path != null && path.startsWith(feedPath)) return null;
+                if (!localHost.equals(host) || path == null) return unavailable();
                 String name = path.substring(1);
                 String mime;
                 switch (name) {
@@ -69,7 +71,7 @@ public final class StudioActivity extends Activity {
                 }
             }
         });
-        view.loadUrl("https://" + LOCAL_HOST + "/index.html");
+        view.loadUrl("https://" + localHost + "/index.html");
     }
 
     private static WebResourceResponse unavailable() {

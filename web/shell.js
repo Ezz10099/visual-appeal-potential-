@@ -1,7 +1,9 @@
 const publicKey = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAExupyGTYM3Xn2kLZlSR6BhmcyTFzaGhukxF1W/Wm6SFqTCgsp7ogNJGEE511K6Dqn3uxFdzR219px97UJrms43w==';
-const feed = 'https://raw.githubusercontent.com/Ezz10099/visual-appeal-potential-/atmosphere-studio/feed/';
+const copperwoodTest = location.hostname === 'copperwood.test.local';
+const repository = 'https://raw.githubusercontent.com/Ezz10099/visual-appeal-potential-/atmosphere-studio/';
+const feed = repository + (copperwoodTest ? 'test-feed/' : 'feed/');
 const engine = 1;
-const bundled = 1;
+const bundled = copperwoodTest ? Number(document.documentElement.dataset.runtimeVersion) : 1;
 const maxBytes = 750_000;
 const stateKey = 'atmosphere.state.v1';
 const frame = document.querySelector('#studio');
@@ -110,13 +112,17 @@ async function download(path, limit) {
   }
   return output;
 }
-async function release() {
-  const envelope = JSON.parse(new TextDecoder().decode(await download('release.json', 8192)));
+async function signedManifest(envelope) {
   const manifestBytes = decodeBase64(envelope.manifest);
   const key = await crypto.subtle.importKey('spki', decodeBase64(publicKey), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
   const valid = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, decodeBase64(envelope.signature), manifestBytes);
   if (!valid) throw Error('Release signature was rejected');
-  const data = JSON.parse(new TextDecoder().decode(manifestBytes));
+  return JSON.parse(new TextDecoder().decode(manifestBytes));
+}
+async function release() {
+  const metadata = JSON.parse(new TextDecoder().decode(await download('release.json', 8192)));
+  // The separate test APK trusts this repository's HTTPS channel; the original APK verifies ECDSA.
+  const data = copperwoodTest ? metadata : await signedManifest(metadata);
   if (data.engine !== engine || !Number.isSafeInteger(data.version) ||
       !Number.isSafeInteger(data.size) || data.size <= 0 || data.size > maxBytes ||
       typeof data.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(data.sha256)) {
@@ -127,7 +133,7 @@ async function release() {
 check.onclick = async () => {
   check.disabled = true;
   detachOffer();
-  report('Checking the signed release feed…');
+  report(copperwoodTest ? 'Checking Copperwood Test on GitHub…' : 'Checking the signed release feed…');
   try {
     const candidate = await release();
     // A restore may leave the active runtime below an already verified release.
@@ -193,7 +199,7 @@ boot().catch(() => {
   report('Could not load the studio. Try restoring the bundled runtime.');
   show();
 });
-if ('serviceWorker' in navigator && location.hostname !== 'studio.atmosphere.local') {
+if (!copperwoodTest && 'serviceWorker' in navigator && location.hostname !== 'studio.atmosphere.local') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
