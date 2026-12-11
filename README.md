@@ -32,7 +32,7 @@ The fox-mask fighter uses original AI-assisted artwork created on 2026-12-11 fro
 
 ### Copperwood Test on Android
 
-[Install Copperwood Test](https://github.com/Ezz10099/visual-appeal-potential-/releases/download/copperwood-test-v1/Copperwood-Test.apk). This separate Android app includes the fox duelist in its offline v7 fallback and requests Internet access for optional runtime updates.
+[Install Copperwood Test](https://raw.githubusercontent.com/Ezz10099/visual-appeal-potential-/3f6f6473b2afa4bc1dd21da70fd894dff9911092/downloads/Copperwood-Test.apk). This separate Android app includes the fox duelist in its offline v7 fallback and requests Internet access for optional runtime updates.
 
 **Updates → Check for updates** reads the dedicated `test-feed/` path on this repository's `atmosphere-studio` branch over HTTPS. Publishing to that branch grants authority to publish Copperwood Test gameplay. The client checks the version, download size and SHA-256, runs the scene in a sandboxed frame and rolls back an unhealthy trial. The Atmosphere Studio Preview package uses its original signed feed.
 
